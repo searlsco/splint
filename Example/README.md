@@ -4,7 +4,8 @@ A reading-list app that exercises every Splint type.
 
 ## Running the app
 
-Open `Bookshelf.xcodeproj` in Xcode 26.4+ and pick a destination:
+Open `Bookshelf.xcodeproj` in Xcode 27 or later (the project uses the
+JSON `project.xcproj` format) and pick a destination:
 
 - **iOS Simulator** — any iPhone or iPad sim.
 - **My Mac** — runs as a native macOS app.
