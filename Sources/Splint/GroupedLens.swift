@@ -19,8 +19,8 @@ import Observation
 /// in a view body on every render.
 ///
 /// **Closures capture once.** `filter`, `sort` and `categorize` are
-/// captured at init and re-run only on the `update…` methods or
-/// ``refresh()``. Capturing mutable observable view state at init compiles
+/// captured at init and re-run when the source's `items` change or on the
+/// `update…` methods or ``refresh()``. Capturing mutable observable view state at init compiles
 /// and silently goes stale; drive `.onChange(of:)` into the matching
 /// `update…` method instead.
 ///

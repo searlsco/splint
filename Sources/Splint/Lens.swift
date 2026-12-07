@@ -11,8 +11,8 @@ import Observation
 /// Use a `Lens` instead of hand-syncing a second filtered array.
 ///
 /// **Closures capture once.** `filter` and `sort` are captured at init and
-/// re-run only on ``updateFilter(_:)``, ``updateSort(_:)`` or
-/// ``refresh()``. Capturing mutable observable view state at init compiles
+/// re-run when the source's `items` change or on ``updateFilter(_:)``,
+/// ``updateSort(_:)`` or ``refresh()``. Capturing mutable observable view state at init compiles
 /// and silently goes stale; drive `.onChange(of:)` into the matching
 /// `update…` method instead.
 ///
