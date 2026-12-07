@@ -40,10 +40,7 @@ it doesn't gate where the package builds.
 
 ## Versioning & releases
 
-- **Semver.** Start at `0.1.0`. Breaking changes need the owner's explicit
-  approval, regardless of `0.x`.
-- **Ship 1.0 only after battle-testing in 2+ of Justin's own projects.** No
-  preemptive stability promises.
+- **Semver.** Start at `0.1.0`.
 - **Tags are bare semver** — `0.1.0`, not `v0.1.0`. Matches Apple / swift-*
   ecosystem norm.
 - **Deprecation policy: aggressive.** Breaking changes go out in the next
