@@ -19,6 +19,14 @@ public struct NoCriteria: Equatable, Sendable {
 /// programs need a channel, EPG entries need a channel and a date range.
 /// The parameter-free case is handled by a convenience extension on
 /// ``NoCriteria``.
+///
+/// Hold the catalog as `@State` on the narrowest view that contains its
+/// usage; SwiftUI then decides its lifetime (session-scoped on the
+/// authenticated root, navigation-scoped on a detail view) and `deinit`
+/// cancels in-flight fetches. Capture dependencies in the fetch closure
+/// at construction. Scope large datasets with `Criteria` rather than
+/// fetching in bulk and filtering with a ``Lens``. Pair with
+/// `.task(id:)` so a changed id cancels the old fetch.
 @Observable
 @MainActor
 public final class Catalog<Item: Resource, Criteria: Equatable & Sendable> {

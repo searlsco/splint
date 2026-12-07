@@ -7,6 +7,11 @@ import Security
 /// Wraps `SecItem` with the correct add-or-update dance and accessibility
 /// defaults. Raw keychain code is hostile and agent-produced
 /// implementations drift wrong; this wrapper is the canonical form.
+///
+/// On macOS every item lives in the data-protection keychain (as on iOS),
+/// which requires a development-team signature with the
+/// `keychain-access-groups` entitlement; without it every call fails with
+/// `errSecMissingEntitlement` (-34018).
 public struct Credential: Sendable {
   /// The `kSecAttrService` value. Group credentials by app-level concern.
   public let service: String

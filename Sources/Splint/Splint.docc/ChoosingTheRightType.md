@@ -49,25 +49,33 @@ into `@State`, `@Environment`, `@Query`, and `@Observable`.
 If a value doesn't fit one of the types above, it is `@State` on the
 view that owns it. If two views need the same value, make a small
 purpose-built `@Observable` class with 1–2 fields. A general-purpose
-"view state" container becomes a god-object over time; forcing
-decomposition is the point.
+"view state" container becomes a god-object over time.
+
+## Sharing state
+
+Escalate in order and stop at the first that fits: `@State` on the
+owning view; pass via `init` to direct children; a Splint type; a
+capability closure when the consumer wants to *do* something rather than
+observe; a custom `@Observable`, only when two views read it today, no
+Splint type fits, and it has 1–2 fields. Discrete signals travel as
+callbacks or an `AsyncStream`, not observable properties. Login and
+logout coordination is a plain `@Observable` on the authenticated root,
+with Splint types as its fields.
+
+## Observation boundaries
+
+Extract `ForEach` content into a named child view and pass data via
+`init`; the child's `body` is its own observation scope, so reading
+`@Observable` properties there does not widen the parent's. Row and
+detail views of one entity hold the *same* instance, not parallel
+stores.
 
 ## When you *don't* need Splint
 
 If your feature is just `@Query` → `List` → detail, write plain
-SwiftUI. Splint earns its keep when you have remote API resources,
-async lifecycles, preferences, or derived collections.
-
-## SwiftData entities are already correct
-
-`@Model` includes `@Observable`. Pass instances directly to child
-views. Do not wrap them in ViewModels or Splint types. Use `@Query` in
-views. `@Model` types are not `Sendable` and cannot be held in a
+SwiftUI. SwiftData `@Model` already includes `@Observable`: pass
+instances directly to child views, never wrap them in ViewModels or
+Splint types. `@Model` types are not `Sendable` and cannot be held in a
 ``Catalog``; join `@Query` results with catalog lookups at the view
-level when both are needed.
-
-## Topics
-
-### Related
-
-- <doc:ObservationBoundaries>
+level. Splint addresses data structure, not render performance; use the
+SwiftUI Instruments template for that.

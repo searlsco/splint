@@ -29,46 +29,33 @@ observation. Pass model instances directly to child views.
 
 ## Topics
 
-### Core concepts
+### Choosing a type
 
 - <doc:ChoosingTheRightType>
-- <doc:ObservationBoundaries>
-- <doc:SharingStateAcrossViews>
 
 ### Modeling remote data
 
-- <doc:ResourceGuide>
 - ``Resource``
-- <doc:CatalogGuide>
 - ``Catalog``
 - ``NoCriteria``
 
 ### Deriving views over a Catalog
 
-- <doc:LensGuide>
 - ``Lens``
-- <doc:GroupedLensGuide>
 - ``GroupedLens``
 
 ### Async operation lifecycle
 
-- <doc:PhaseGuide>
 - ``Phase``
-- <doc:JobGuide>
 - ``Job``
 
 ### User-facing state
 
-- <doc:SelectionGuide>
 - ``Selection``
-- <doc:SettingGuide>
 - ``Setting``
-- <doc:SettingValueGuide>
 - ``SettingValue``
-- <doc:CloudSyncGuide>
 - ``CloudSync``
 
 ### Secrets
 
-- <doc:CredentialGuide>
 - ``Credential``

@@ -5,6 +5,8 @@ import Observation
 /// One ``Selection`` per concern (active channel, active tab, highlighted
 /// row). Each is its own observation boundary; the type literally cannot
 /// hold more than one value, which structurally prevents god-object drift.
+/// Store identifiers, not entities; look the entity up via the owning
+/// ``Catalog`` or `@Query`.
 @Observable
 @MainActor
 public final class Selection<ID: Hashable & Sendable> {

@@ -21,20 +21,9 @@ data *flow* — it's data *modeling*. Splint names the types.
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/searlsco/splint", from: "0.1.0")
+    .package(url: "https://github.com/searlsco/splint", from: "0.12.4")
 ]
 ```
-
-Then drop the agent rules file into your project:
-
-```sh
-mkdir -p .claude/rules
-curl -fsSL https://raw.githubusercontent.com/searlsco/splint/main/claude/rules/splint.md \
-  -o .claude/rules/splint.md
-```
-
-Commit the resulting `.claude/rules/splint.md`. Re-run the `curl` to
-pick up rule changes when you bump the Splint package version.
 
 ## Quick start
 
@@ -83,7 +72,7 @@ above, it's `@State` on the view that owns it.
 
 ## Documentation
 
-Guides and API reference live in the DocC catalog, hosted on
+API reference and the "Choosing the right type" article live in the DocC catalog, hosted on
 [Swift Package Index](https://swiftpackageindex.com/searlsco/splint/documentation/splint).
 
 ## License

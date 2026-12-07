@@ -8,6 +8,16 @@ import Observation
 /// Two stored properties — ``phase`` (lifecycle) and ``value`` (result) —
 /// are observed independently: views reading only one do not re-evaluate
 /// when the other changes.
+///
+/// The job owns its operation independently of the task that calls
+/// ``run(priority:task:)``: cancelling a SwiftUI `.task` does not cancel
+/// the job. Call ``cancel()`` to stop work while the owner stays alive;
+/// releasing the job also cancels. Cancellation is cooperative, and a
+/// closure that retains the job keeps it alive, so capture operation
+/// inputs (a `Sendable` service, an id), not the job or a view. Do not
+/// read `@State`, `@Query` or `@Environment` inside the closure: you get
+/// a snapshot frozen at creation. Use `.task(id:)` when a mounted view
+/// can receive a different input.
 @Observable
 @MainActor
 public final class Job<Value: Sendable> {

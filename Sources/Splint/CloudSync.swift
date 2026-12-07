@@ -32,6 +32,15 @@ extension NSUbiquitousKeyValueStore: UbiquitousKeyValueStore {}
 /// stays local until the user next changes it, so a fresh install can
 /// never clobber a real cloud preference with a locally-seeded default.
 /// Conflicts remain last-writer-wins (iCloud's own semantics).
+///
+/// Consequences: a preference that predates mirroring uploads on its next
+/// explicit change (reassign `setting.value = setting.value` to publish
+/// it now); mutations made before ``start()`` stay local, so start at
+/// launch; `reset()` removes the ubiquitous key, resetting every device;
+/// there is no upload retry, so a failed upload waits for the next
+/// mutation. Direct `UserDefaults` writes never upload. Extension
+/// processes' mutations do not reach the host's `CloudSync`; mirror in
+/// the process that mutates.
 @MainActor
 public final class CloudSync {
   private let keys: [String]
