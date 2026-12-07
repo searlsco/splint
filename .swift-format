@@ -1,6 +1,7 @@
 {
   "version": 1,
-  "lineLength": 10000,
-  "indentation": { "spaces": 2 },
-  "filesToIgnore": [".build/**", "DerivedData/**"]
+  "indentation": {
+    "spaces": 2
+  },
+  "lineLength": 10000
 }
