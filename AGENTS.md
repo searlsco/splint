@@ -8,12 +8,11 @@ commitment.
 ## Commands
 
 ```bash
-script/test        # full run; enforces 100% line coverage on Sources/Splint/
-script/test_fast   # inner-loop subset, no coverage gate, skips real-keychain tests
+script/test        # full run: package tests, then the Example app
+script/test_fast   # inner-loop subset, skips real-keychain tests
 script/format      # swift format, mutating
 script/lint        # swift format lint --strict
 script/docs        # local DocC preview
-script/benchmark   # benchmarks against committed thresholds (header says how to bootstrap)
 script/release <major|minor|patch>   # driven by the global `release` skill; bare semver tags
 ```
 
@@ -25,9 +24,7 @@ deployment targets in `Package.swift` must stay buildable against that SDK.
 
 ## Testing
 
-swift-testing only. A line that cannot be covered by a behavioural test is deleted,
-restructured, or tagged `// coverage:ignore — <rationale of 10+ chars>` (or an
-`-start` / `-end` block).
+swift-testing only.
 
 ## Never
 

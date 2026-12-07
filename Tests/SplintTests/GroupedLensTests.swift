@@ -183,6 +183,23 @@ struct GroupedLensTests {
     #expect(l.groups.first?.items.map(\.score) == [1, 5, 7, 9])
   }
 
+  @Test func categorizerRunsOncePerFilteredItemPerRefresh() async {
+    // Guards a refactor that double-categorizes during a refresh.
+    let c = await loadedCatalog(sample)
+    let calls = MutableBox(value: 0)
+    let l = GroupedLens<TestItem, String>(
+      source: c,
+      filter: { $0.score >= 5 },  // banana, apple, apricot
+      categorize: { item in
+        calls.value += 1
+        return String(item.name.prefix(1))
+      }
+    )
+    #expect(calls.value == 3)
+    l.updateSort { $0.score < $1.score }
+    #expect(calls.value == 6)
+  }
+
   @Test func emptySourceReturnsEmpty() async {
     let c = await loadedCatalog([])
     let l = GroupedLens<TestItem, String>(

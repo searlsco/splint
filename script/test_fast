@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fast tests for the inner TDD loop (no coverage gate).
+# Fast tests for the inner TDD loop (package only, no real keychain).
 set -e
 cd "$(dirname "$0")/.."
 # Preflight: see script/test — bail fast instead of hanging on a held

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Removed
+
+- The 100% line-coverage gate and the Lens benchmark harness; neither affected the library.
+
 ## [0.12.4] - 2026-10-18
 
 ### Fixed
