@@ -1,193 +1,39 @@
 # Splint
 
-A multiplatform Swift library for data modeling — helpers, patterns, and
-primitives that keep hot-path code fast. Born out of experimentation that
-identified data modeling (not data/action flow) as the root cause of
-performance issues in Justin's projects. Primary audience is Justin;
-open-sourceable if anyone else finds it useful. Repo lives at
-`github.com/searlsco/splint`. Module and product are both `Splint`.
+A multiplatform Swift library of data-modeling helpers and primitives that keep
+hot-path code fast. Module and product are both `Splint`; zero runtime
+dependencies. Public API is default-closed: every `public` symbol is a semver
+commitment.
 
-This file captures the packaging, distribution, and infrastructure decisions
-that shape the project. The library's API/design spec lives elsewhere and is
-not re-litigated here.
+## Commands
+
+```bash
+script/test        # full run; enforces 100% line coverage on Sources/Splint/
+script/test_fast   # inner-loop subset, no coverage gate, skips real-keychain tests
+script/format      # swift format, mutating
+script/lint        # swift format lint --strict
+script/docs        # local DocC preview
+script/release <major|minor|patch>   # driven by the global `release` skill; bare semver tags
+```
 
 ## Toolchain
 
-- **Local floor: Xcode 26.4+ / Swift 6.x.** Brand-new project, audience is
-  Justin, latest toolchain only. No accommodations for older Xcode or Swift
-  versions. Use macros, swift-testing, strict concurrency, and any other
-  modern features without apology.
-- **CI floor: whatever's on `macos-latest`.** GitHub's hosted runner image
-  lags Apple releases by a few weeks. Pin CI to the newest Xcode the runner
-  ships (the pin lives in `.github/workflows/ci.yml`); deployment targets in
-  `Package.swift` must stay buildable against that runner's SDK ceiling. Bump
-  both in lockstep when the runner image catches up — the local floor can move
-  faster, but the package itself stays buildable on CI.
-
-## Platforms
-
-Supported: **macOS, iOS, tvOS, watchOS, visionOS.**
-
-Linux was considered and dropped: `Credential.swift` imports `Security`,
-which is Apple-only. Per the original hard rule — drop Linux the moment
-it costs a single line of platform-shim code — Linux is out and
-`.spi.yml`, CI, and this file all agree. Revisit only if the Keychain
-dependency ever moves behind an optional target.
-
-Consumers don't get deployment-target restrictions beyond what's declared in
-`Package.swift`. The `platforms:` list only *customizes* deployment targets;
-it doesn't gate where the package builds.
-
-## Versioning & releases
-
-- **Semver.** Start at `0.1.0`.
-- **Tags are bare semver** — `0.1.0`, not `v0.1.0`. Matches Apple / swift-*
-  ecosystem norm.
-- **Deprecation policy: aggressive.** Breaking changes go out in the next
-  major bump with no deprecation carry-over. Consumers pinning
-  `.upToNextMajor(from:)` get a clean signal; consumers who want slower
-  migration can stay on the old major.
-- **Release flow:** `script/release <major|minor|patch>` is driven by the
-  global `release` skill. The script bumps the version,
-  updates `CHANGELOG.md` (rolls `[Unreleased]` into a dated version section),
-  runs `script/test`, creates a bare semver tag, and pushes.
-
-## Dependencies
-
-- **Zero runtime dependencies** in the library target. Every external dep
-  becomes a dep our consumers inherit — we don't spend that budget casually.
-- Test-only dependencies are fine, but keep them justified.
+Local floor is Xcode 26.4+ / Swift 6.x, with no accommodation for older ones.
+CI uses the newest Xcode on `macos-latest` (pinned in `.github/workflows/ci.yml`);
+deployment targets in `Package.swift` must stay buildable against that SDK.
 
 ## Testing
 
-- **swift-testing only.** No XCTest in new test files. `@Test` / `#expect`
-  everywhere.
-- **100% line coverage on `Sources/Splint/`** is enforced by `script/test`
-  and is a forcing function, not a metric — delete unreachable lines,
-  restructure for testability, or tag with `// coverage:ignore — <rationale>`
-  (or a `coverage:ignore-start` / `-end` block). Rationale must be ≥10
-  chars. Override threshold via `SPLINT_COVERAGE_THRESHOLD=<n>` only for
-  local experimentation. Coverage parser lives at `script/lib/coverage.py`
-  with inline `--self-test` fixtures. The contract: if a line can't be
-  covered by a meaningful behavioural test, delete it, restructure it to
-  be testable, or tag it with a marker whose rationale names the specific
-  reason:
-  ```swift
-  foo()  // coverage:ignore — <why this line can't be exercised>
-  ```
-  Blocks use `// coverage:ignore-start — <rationale>` and
-  `// coverage:ignore-end`. Padding coverage with tests that exercise a
-  line without verifying behaviour defeats the purpose.
+swift-testing only. A line that cannot be covered by a behavioural test is deleted,
+restructured, or tagged `// coverage:ignore — <rationale of 10+ chars>` (or an
+`-start` / `-end` block).
 
-## Formatting & linting
+## Never
 
-- **swift-format only.** It ships with the toolchain — no brew install
-  needed.
-- Config lives at `.swift-format` in the repo root:
-  ```json
-  {
-    "version": 1,
-    "lineLength": 10000,
-    "indentation": { "spaces": 2 },
-    "filesToIgnore": [".build/**", "DerivedData/**"]
-  }
-  ```
-  Line length is effectively unbounded — Justin hand-breaks lines where it
-  reads best.
-
-## License
-
-**MIT.** A `LICENSE` file at the repo root is the sole source of truth.
-
-## Package structure
-
-- `.library(name: "Splint", targets: ["Splint"])` — **no forced linkage.**
-  SPM and the consumer decide static vs dynamic.
-- **Module/target split is deferred.** If macros or other build-time
-  helpers emerge, they'll likely warrant their own target. Revisit before
-  1.0, informed by actual usage.
-- **`Package.resolved` is gitignored** — library convention, since consumers
-  resolve against their own constraints.
-
-## Public API hygiene
-
-- Default-closed. `public` is deliberate; every public symbol is a semver
-  commitment.
-- `open` is rare — only where subclassing/overriding is explicitly part of
-  the contract.
-- Use `@_spi(Testing)` for escape hatches that need to cross the module
-  boundary for tests or advanced users without becoming part of the semver
-  surface.
-- Reserve `package` for when the multi-target split happens.
-
-## Documentation
-
-- **Thin README:** one-paragraph pitch, install snippet, a tiny usage
-  example, a link to the docs on Swift Package Index. That's it.
-- **Rich DocC is the source of truth.** Catalog at
-  `Sources/Splint/Splint.docc/` with a landing page, conceptual articles
-  (e.g. "Modeling for performance"), and symbol-level docs. Every public
-  symbol gets a `///` comment.
-- **Hosted on Swift Package Index only.** `.spi.yml` at the repo root
-  declares all supported platforms so SPI builds the compatibility matrix
-  and DocC archive.
-- `script/docs` produces a local preview; SPI handles the hosted docs.
-
-## CI
-
-- **GitHub Actions.** Workflows live in `.github/workflows/`.
-- **Matrix:** `macOS-latest` (the newest Xcode available on the runner
-  image, pinned in `.github/workflows/ci.yml`; see Toolchain), one Swift
-  version. Linux is not built (see
-  Platforms above).
-- Workflows invoke `script/test` rather than duplicating commands — the
-  script is the single source of truth for what "pass" means locally and in
-  CI.
-- **Actions are pinned to major version tags** (e.g. `actions/checkout@v4`).
-  No Dependabot; upgrades are manual.
-
-## Git workflow
-
-- **Feature work goes through pull requests.** Branch, commit, push,
-  open a PR, merge. Tags are cut from `main` after the PR lands.
-
-## Community files
-
-Keep it minimal until a real contributor shows up:
-
-- `LICENSE`
-- `README.md`
-- `CHANGELOG.md` (Keep a Changelog format: `## [Unreleased]` at top, dated
-  `## [X.Y.Z] - YYYY-MM-DD` sections below)
-
-No `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, or issue/PR
-templates until the project has traffic that warrants them.
-
-## Repository files
-
-- `.gitignore` covers `.build/`, `.swiftpm/`, `DerivedData/`, `*.xcodeproj`,
-  `Package.resolved`. The one deliberate exception is
-  `Example/Bookshelf.xcodeproj` — the example app is committed so anyone
-  cloning the repo can open and run it (SPM cannot produce a runnable
-  `.app` bundle).
-
-## `script/` suite
-
-One-script-to-rule-them-all convention. Every dev-lifecycle action is a thin
-shell script under `script/` so humans, CI, and Claude skills all invoke
-the same thing.
-
-| Script | Purpose |
-|---|---|
-| `script/test` | Full test run + coverage gate. Invoked by CI. Enforces 100% line coverage on `Sources/Splint/` via `script/lib/coverage.py`. |
-| `script/test_fast` | Quick-feedback subset used during the inner TDD loop. Skips `CredentialTests` (real keychain). No coverage gate — that lives on `script/test`. |
-| `script/benchmark` | Runs every suite under `Benchmarks/` and gates on committed `Thresholds/` via [ordo-one/package-benchmark](https://github.com/ordo-one/package-benchmark). Env-var-gates the dev dep (`SPLINT_BENCHMARK=1`) so consumers don't resolve it. Not part of `script/test`. |
-| `script/format` | `swift format --in-place --recursive Sources Tests` — mutates. |
-| `script/lint` | `swift format lint --strict --recursive Sources Tests` — non-mutating; exits non-zero on violations. |
-| `script/release <major\|minor\|patch>` | Bumps version, updates CHANGELOG, tags (bare semver), pushes. Invoked by the global `release` skill. |
-| `script/docs` | Local DocC preview (`swift package generate-documentation --target Splint`). |
-| `script/setup` | Fresh-clone bootstrap. Verifies toolchain; installs any repo-local tooling. |
-| `script/clean` | Nukes `.build/`, `Package.resolved`, local docs output. |
+- Call `SecItem*` without going through `SystemKeychainBackend.baseQuery`; it sets
+  `kSecUseDataProtectionKeychain` so non-synced items stay out of the macOS legacy
+  login keychain, whose per-app ACLs prompt for a password.
+- Add a Linux target: `Credential.swift` imports `Security`.
 
 ## Deferred decisions (revisit before 1.0)
 
