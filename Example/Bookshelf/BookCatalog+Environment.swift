@@ -1,5 +1,5 @@
-import SwiftUI
 import Splint
+import SwiftUI
 
 /// Environment plumbing for the Bookshelf catalog, lenses, and shared
 /// Splint instances. Views read these via `@Environment`; `ContentView`

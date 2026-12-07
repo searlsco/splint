@@ -1,6 +1,6 @@
+import Splint
 import SwiftData
 import SwiftUI
-import Splint
 
 /// The authenticated-root view. Owns every Splint instance as `@State`
 /// and distributes them via `.environment()`. Lifetime of the catalog

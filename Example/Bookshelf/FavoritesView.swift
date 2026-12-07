@@ -1,6 +1,6 @@
+import Splint
 import SwiftData
 import SwiftUI
-import Splint
 
 /// Demonstrates SwiftData + Catalog interop: `@Query` fetches the
 /// persistent favorites; `catalog[id:]` joins them to the current Book.

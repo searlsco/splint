@@ -1,8 +1,8 @@
 import Foundation
 import Security
+@_spi(Testing) import Splint
 import Testing
 
-@_spi(Testing) import Splint
 @testable import Bookshelf
 
 /// Drives the same round-trip the Settings UI drives: save → read → delete,
@@ -78,7 +78,8 @@ struct CredentialIntegrationTests {
     let backend = FailingBackend(addStatus: errSecAuthFailed)
     let (status, _) = makeStatus(backend: backend)
     status.save("secret-token")
-    if case .error = status.state { /* ok */ } else {
+    if case .error = status.state { /* ok */
+    } else {
       Issue.record("expected .error state, got \(String(describing: status.state))")
     }
   }
@@ -87,7 +88,8 @@ struct CredentialIntegrationTests {
     let backend = FailingBackend(readStatus: errSecAuthFailed)
     let (status, _) = makeStatus(backend: backend)
     status.refresh()
-    if case .error = status.state { /* ok */ } else {
+    if case .error = status.state { /* ok */
+    } else {
       Issue.record("expected .error state, got \(String(describing: status.state))")
     }
   }
@@ -96,7 +98,8 @@ struct CredentialIntegrationTests {
     let backend = FailingBackend(deleteStatus: errSecAuthFailed)
     let (status, _) = makeStatus(backend: backend)
     status.clear()
-    if case .error = status.state { /* ok */ } else {
+    if case .error = status.state { /* ok */
+    } else {
       Issue.record("expected .error state, got \(String(describing: status.state))")
     }
   }

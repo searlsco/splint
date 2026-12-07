@@ -1,6 +1,6 @@
+import Splint
 import SwiftData
 import SwiftUI
-import Splint
 
 /// Shows a book's details and lazily fetches extended metadata via a
 /// `Job<BookMetadata>` owned as local `@State`. Persists a `Favorite`
@@ -17,9 +17,10 @@ public struct BookDetailView: View {
     self.book = book
     self.client = client
     let id = book.id
-    _favorites = Query(filter: #Predicate<Favorite> { fav in
-      fav.bookID == id
-    })
+    _favorites = Query(
+      filter: #Predicate<Favorite> { fav in
+        fav.bookID == id
+      })
   }
 
   public var body: some View {

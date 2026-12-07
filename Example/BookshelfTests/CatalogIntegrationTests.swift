@@ -1,6 +1,7 @@
 import Foundation
-import Testing
 import Splint
+import Testing
+
 @testable import Bookshelf
 
 @MainActor
@@ -61,7 +62,10 @@ struct CatalogIntegrationTests {
 
 actor InvocationCounter {
   private var n = 0
-  func next() -> Int { n += 1; return n }
+  func next() -> Int {
+    n += 1
+    return n
+  }
 }
 
 actor MockGate {
@@ -73,7 +77,8 @@ actor MockGate {
   }
   func open() {
     isOpen = true
-    let ws = waiters; waiters.removeAll()
+    let ws = waiters
+    waiters.removeAll()
     for w in ws { w.resume() }
   }
 }

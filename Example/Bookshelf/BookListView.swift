@@ -1,6 +1,6 @@
+import Splint
 import SwiftData
 import SwiftUI
-import Splint
 
 /// Renders the Bookshelf list from a single ``GroupedLens``. When the
 /// toolbar grouping menu is set to `.none`, the body reads
