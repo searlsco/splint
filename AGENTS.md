@@ -13,6 +13,7 @@ script/test_fast   # inner-loop subset, no coverage gate, skips real-keychain te
 script/format      # swift format, mutating
 script/lint        # swift format lint --strict
 script/docs        # local DocC preview
+script/benchmark   # benchmarks against committed thresholds (header says how to bootstrap)
 script/release <major|minor|patch>   # driven by the global `release` skill; bare semver tags
 ```
 
