@@ -15,6 +15,15 @@ import Observation
 /// see `GroupedLens<Item, Category>`, not `GroupedLens<Item, Category,
 /// Criteria>`.
 ///
+/// Use it for sectioned lists instead of rebuilding `Dictionary(grouping:)`
+/// in a view body on every render.
+///
+/// **Closures capture once.** `filter`, `sort` and `categorize` are
+/// captured at init and re-run only on the `update…` methods or
+/// ``refresh()``. Capturing mutable observable view state at init compiles
+/// and silently goes stale; drive `.onChange(of:)` into the matching
+/// `update…` method instead.
+///
 /// **Performance.** `refresh()` is O(n) for the filter pass, O(n log
 /// n) for the sort (stdlib introsort) when one is set, and O(n + k log
 /// k) for the grouping pass (k = distinct categories) when a

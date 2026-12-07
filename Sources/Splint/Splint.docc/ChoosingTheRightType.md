@@ -58,7 +58,9 @@ owning view; pass via `init` to direct children; a Splint type; a
 capability closure when the consumer wants to *do* something rather than
 observe; a custom `@Observable`, only when two views read it today, no
 Splint type fits, and it has 1–2 fields. Discrete signals travel as
-callbacks or an `AsyncStream`, not observable properties. Login and
+callbacks or an `AsyncStream`, not observable properties. Don't park a
+feature's `@Observable` in `@Environment` just so descendants can call
+its methods; pass a closure. Login and
 logout coordination is a plain `@Observable` on the authenticated root,
 with Splint types as its fields.
 

@@ -8,6 +8,14 @@ import Observation
 /// The source catalog's `Criteria` type is erased at init: call sites see
 /// `Lens<Channel>`, not `Lens<Channel, ProviderCriteria>`.
 ///
+/// Use a `Lens` instead of hand-syncing a second filtered array.
+///
+/// **Closures capture once.** `filter` and `sort` are captured at init and
+/// re-run only on ``updateFilter(_:)``, ``updateSort(_:)`` or
+/// ``refresh()``. Capturing mutable observable view state at init compiles
+/// and silently goes stale; drive `.onChange(of:)` into the matching
+/// `update…` method instead.
+///
 /// **Performance.** `refresh()` is O(n) for the filter pass plus
 /// O(n log n) for the sort (stdlib introsort) when one is set. Under ~1k
 /// items this is negligible; for larger datasets, prefer server-side

@@ -35,10 +35,9 @@ extension NSUbiquitousKeyValueStore: UbiquitousKeyValueStore {}
 ///
 /// Consequences: a preference that predates mirroring uploads on its next
 /// explicit change (reassign `setting.value = setting.value` to publish
-/// it now); mutations made before ``start()`` stay local, so start at
-/// launch; `reset()` removes the ubiquitous key, resetting every device;
+/// it now); `reset()` removes the ubiquitous key, resetting every device;
 /// there is no upload retry, so a failed upload waits for the next
-/// mutation. Direct `UserDefaults` writes never upload. Extension
+/// mutation. Unannounced direct `UserDefaults` writes never upload. Extension
 /// processes' mutations do not reach the host's `CloudSync`; mirror in
 /// the process that mutates.
 @MainActor
