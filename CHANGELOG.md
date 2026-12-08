@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `DefaultsBlob<Value: Codable>`: a small `Codable` value stored as JSON `Data` under one `UserDefaults` key, with `load()`, `save(_:)` and `remove()`.
+
 ### Removed
 
 - The 100% line-coverage gate and the Lens benchmark harness; neither affected the library.

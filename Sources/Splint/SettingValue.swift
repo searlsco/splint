@@ -6,9 +6,9 @@ import Foundation
 /// `NSKeyedArchiver`, so a plain `object(forKey:) as? URL` round-trip fails
 /// silently. Store URLs as `String`.
 ///
-/// `Codable` structs are also absent — encoding arbitrary structs into
-/// `Data` and stashing them in `UserDefaults` is an antipattern. Use
-/// SwiftData for structured persistence.
+/// `Codable` structs are also absent: a ``Setting`` holds one preference.
+/// Keep a small `Codable` value with ``DefaultsBlob``, and structured
+/// records in SwiftData.
 ///
 /// `Equatable` is required so that ``Setting`` can suppress redundant
 /// observation cycles when an external KVO callback delivers a value

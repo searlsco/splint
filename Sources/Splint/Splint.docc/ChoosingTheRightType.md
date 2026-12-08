@@ -21,6 +21,7 @@ into `@State`, `@Environment`, `@Query`, and `@Observable`.
 | ``Job`` | Async operation lifecycle | `@Observable` | None | Phase mutates as work progresses |
 | ``Selection`` | Currently selected item identifier | `@Observable` | None | Mutates on user tap |
 | ``Setting`` | Single typed user preference | `@Observable` | UserDefaults | Mutates, persists automatically |
+| ``DefaultsBlob`` | Small `Codable` value as JSON | None — read on demand | UserDefaults | Mutates via explicit save/remove |
 | ``CloudSync`` | Mirrors chosen ``Setting`` keys to iCloud key-value storage | None | iCloud KVS | Uploads on Setting mutation |
 | ``Credential`` | Keychain-backed secret | None — read on demand | Keychain | Mutates via explicit save/delete |
 
@@ -34,6 +35,7 @@ into `@State`, `@Environment`, `@Query`, and `@Observable`.
 - Selected item identifier → ``Selection``
 - User preference → ``Setting``
 - User preference synced across devices → ``Setting`` + ``CloudSync``
+- Small `Codable` value kept on the device (recents, a resume point) → ``DefaultsBlob``
 - Secret → ``Credential``
 - SwiftData entity → `@Model` + `@Query` (*not* a Splint type)
 - Presentation state (sheet, alert, popover) → `@State` on the presenter

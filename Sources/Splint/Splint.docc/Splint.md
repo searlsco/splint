@@ -21,6 +21,7 @@ Splint names them:
 - ``Job`` — an async operation lifecycle
 - ``Selection`` — the currently selected item identifier
 - ``Setting`` — a single typed user preference (UserDefaults-backed)
+- ``DefaultsBlob`` — a small `Codable` value stored as JSON in UserDefaults
 - ``Credential`` — a keychain-backed secret
 
 SwiftData `@Model` entities are deliberately *not* a Splint type —
@@ -54,6 +55,7 @@ observation. Pass model instances directly to child views.
 - ``Selection``
 - ``Setting``
 - ``SettingValue``
+- ``DefaultsBlob``
 - ``CloudSync``
 
 ### Secrets
