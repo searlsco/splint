@@ -28,7 +28,10 @@ struct DefaultsBlobTests {
     let points = [Point(x: 1, label: "a"), Point(x: 2, label: nil)]
     blob.save(points)
     #expect(blob.load() == points)
-    #expect(store.data(forKey: "points") == (try JSONEncoder().encode(points)))
+    // Compared as parsed JSON: key order differs between encodes.
+    let stored = try JSONSerialization.jsonObject(with: #require(store.data(forKey: "points")))
+    let expected = try JSONSerialization.jsonObject(with: JSONEncoder().encode(points))
+    #expect(stored as? NSArray == expected as? NSArray)
   }
 
   @Test("a value written before the blob existed loads")
