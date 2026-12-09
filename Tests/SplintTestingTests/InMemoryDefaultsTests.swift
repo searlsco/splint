@@ -77,6 +77,7 @@ struct InMemoryDefaultsTests {
     defaults.removePersistentDomain(forName: "any")
 
     #expect(defaults.dictionaryRepresentation().isEmpty)
+    #expect(defaults.persistentDomain(forName: "any") == nil)
   }
 
   @Test func aSubclassSeesEveryWrite() {
