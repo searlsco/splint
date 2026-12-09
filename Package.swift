@@ -11,10 +11,13 @@ let package = Package(
     .visionOS("26.2"),
   ],
   products: [
-    .library(name: "Splint", targets: ["Splint"])
+    .library(name: "Splint", targets: ["Splint"]),
+    .library(name: "SplintTesting", targets: ["SplintTesting"]),
   ],
   targets: [
     .target(name: "Splint"),
-    .testTarget(name: "SplintTests", dependencies: ["Splint"]),
+    .target(name: "SplintTesting"),
+    .testTarget(name: "SplintTests", dependencies: ["Splint", "SplintTesting"]),
+    .testTarget(name: "SplintTestingTests", dependencies: ["SplintTesting"]),
   ]
 )

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `SplintTesting` library product with `InMemoryDefaults`, a `UserDefaults` for tests that keeps its values in memory. A real suite opened under a fresh name per test leaves a property list file behind on every run, which `removePersistentDomain(forName:)` does not delete. Writes still post key-value observation and `didChangeNotification`, values round-trip through a property list, and it can be subclassed to count reads or writes.
+
 ## [0.14.0] - 2026-12-08
 
 ### Added

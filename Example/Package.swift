@@ -27,7 +27,7 @@ let package = Package(
     ),
     .testTarget(
       name: "BookshelfTests",
-      dependencies: ["Bookshelf"],
+      dependencies: ["Bookshelf", .product(name: "SplintTesting", package: "Splint")],
       path: "BookshelfTests"
     ),
   ]

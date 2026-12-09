@@ -67,6 +67,11 @@ let favorites = Lens<Book>(source: catalog, filter: { $0.isFavorite })
 | `CloudSync` | Mirrors chosen `Setting` keys to iCloud key-value storage | None | iCloud KVS | Uploads when a mirrored Setting mutates |
 | `Credential` | Keychain-backed secret | None — read on demand | Keychain | Mutates via explicit save/delete |
 
+In tests, pass a `Setting` an `InMemoryDefaults()` from the `SplintTesting`
+product instead of a uniquely named `UserDefaults(suiteName:)`: every real
+suite leaves a property list file in the preferences folder, and
+`removePersistentDomain(forName:)` does not delete it.
+
 **There is no `ViewState` type.** If a value doesn't fit one of the types
 above, it's `@State` on the view that owns it.
 

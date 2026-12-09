@@ -1,4 +1,5 @@
 import Foundation
+import SplintTesting
 import Testing
 
 @testable import Splint
@@ -42,8 +43,7 @@ private func drainMain() async {
 @MainActor
 @Suite("CloudSync")
 struct CloudSyncTests {
-  private let defaults: UserDefaults
-  private let suite: String
+  private let defaults: UserDefaults = InMemoryDefaults()
   /// Fresh per test: Foundation posts `UserDefaults.didChangeNotification`
   /// only to the default center, where parallel tests would cross-talk, so
   /// each test posts its own equivalents here. Tests that exercise real
@@ -52,12 +52,6 @@ struct CloudSyncTests {
   /// filters both observations by this test's unique store and defaults.
   private let center = NotificationCenter()
   private let store = FakeUbiquitousStore()
-
-  init() {
-    suite = "SplintTests.CloudSync.\(UUID().uuidString)"
-    defaults = UserDefaults(suiteName: suite)!
-    defaults.removePersistentDomain(forName: suite)
-  }
 
   private func sync(
     keys: [String] = ["mirrored"], center: NotificationCenter? = nil
@@ -451,9 +445,7 @@ struct CloudSyncTests {
   }
 
   @Test func mutationsForAnotherDefaultsStoreAreIgnored() {
-    let otherSuite = "SplintTests.CloudSync.other.\(UUID().uuidString)"
-    let other = UserDefaults(suiteName: otherSuite)!
-    defer { other.removePersistentDomain(forName: otherSuite) }
+    let other = InMemoryDefaults()
     other.set("someone else's", forKey: "mirrored")
     let sync = sync()
     sync.start()

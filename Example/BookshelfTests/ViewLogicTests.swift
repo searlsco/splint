@@ -1,5 +1,6 @@
 import Foundation
 import Splint
+import SplintTesting
 import Testing
 
 @testable import Bookshelf
@@ -153,10 +154,7 @@ struct ViewLogicTests {
   // MARK: - Setting→Lens seeding (proxy for .onChange(initial: true))
 
   @Test func persistedPreferredGenreNarrowsLensOnFirstApply() async {
-    // Isolate UserDefaults per test to avoid cross-test contamination.
-    let suite = "BookshelfTests.ViewLogicTests.\(UUID().uuidString)"
-    let store = UserDefaults(suiteName: suite)!
-    defer { store.removePersistentDomain(forName: suite) }
+    let store = InMemoryDefaults()
     store.set("Fiction", forKey: "preferredGenre")
 
     let setting = Setting<String>("preferredGenre", default: "All", store: store)
@@ -175,9 +173,7 @@ struct ViewLogicTests {
   }
 
   @Test func allSentinelShowsEveryBookThroughLensFilter() async {
-    let suite = "BookshelfTests.ViewLogicTests.\(UUID().uuidString)"
-    let store = UserDefaults(suiteName: suite)!
-    defer { store.removePersistentDomain(forName: suite) }
+    let store = InMemoryDefaults()
     let setting = Setting<String>("preferredGenre", default: "All", store: store)
     #expect(setting.value == "All")
 

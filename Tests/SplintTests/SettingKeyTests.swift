@@ -1,4 +1,5 @@
 import Foundation
+import SplintTesting
 import Testing
 
 @testable import Splint
@@ -13,12 +14,7 @@ struct SettingKeyTests {
   private let count = SettingKey("count", default: 15)
   private let flavor = SettingKey("flavor", default: Flavor.plain)
 
-  private func freshStore(_ fn: String = #function) -> UserDefaults {
-    let suite = "SplintTests.SettingKey.\(fn).\(UUID().uuidString)"
-    let store = UserDefaults(suiteName: suite)!
-    store.removePersistentDomain(forName: suite)
-    return store
-  }
+  private func freshStore() -> UserDefaults { InMemoryDefaults() }
 
   @Test func settingReadsTheKeysDefault() {
     let store = freshStore()

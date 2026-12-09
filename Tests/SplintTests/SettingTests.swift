@@ -1,4 +1,5 @@
 import Foundation
+import SplintTesting
 import Testing
 
 @testable import Splint
@@ -26,7 +27,7 @@ private struct SendableStore: @unchecked Sendable {
 /// Used by `selfWriteDoesNotLoop` to catch regressions of the
 /// re-entry guard — a regression would show up as `setCount > 1` for
 /// a single local write, instead of hanging the runner.
-private final class CountingUserDefaults: UserDefaults, @unchecked Sendable {
+private final class CountingUserDefaults: InMemoryDefaults, @unchecked Sendable {
   private let lock = NSLock()
   private var _setCount = 0
   var setCount: Int { lock.withLock { _setCount } }
@@ -40,19 +41,9 @@ private final class CountingUserDefaults: UserDefaults, @unchecked Sendable {
 @MainActor
 @Suite("Setting")
 struct SettingTests {
-  private func freshStore(_ fn: String = #function) -> UserDefaults {
-    let suite = "SplintTests.Setting.\(fn).\(UUID().uuidString)"
-    let store = UserDefaults(suiteName: suite)!
-    store.removePersistentDomain(forName: suite)
-    return store
-  }
+  private func freshStore() -> UserDefaults { InMemoryDefaults() }
 
-  private func freshCountingStore(_ fn: String = #function) -> CountingUserDefaults {
-    let suite = "SplintTests.Setting.\(fn).\(UUID().uuidString)"
-    let store = CountingUserDefaults(suiteName: suite)!
-    store.removePersistentDomain(forName: suite)
-    return store
-  }
+  private func freshCountingStore() -> CountingUserDefaults { CountingUserDefaults() }
 
   @Test func readsDefaultWhenKeyAbsent() {
     let store = freshStore()

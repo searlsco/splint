@@ -1,5 +1,6 @@
 import Foundation
 import Splint
+import SplintTesting
 import Testing
 
 @Suite("DefaultsBlob")
@@ -9,13 +10,7 @@ struct DefaultsBlobTests {
     var label: String?
   }
 
-  let store: UserDefaults
-
-  init() {
-    let suite = "DefaultsBlobTests.\(UUID().uuidString)"
-    store = UserDefaults(suiteName: suite)!
-    store.removePersistentDomain(forName: suite)
-  }
+  let store: UserDefaults = InMemoryDefaults()
 
   @Test("an absent key loads nil")
   func absent() {
