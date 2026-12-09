@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-08
+
 ### Added
 
 - `DefaultsBlob<Value: Codable>`: a small `Codable` value stored as JSON `Data` under one `UserDefaults` key, with `load()`, `save(_:)` and `remove()`.
