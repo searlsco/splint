@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-08
+
 ### Added
 
 - `SettingKey<Value>`: a `UserDefaults` key and its default named once, with `Setting(_ key:store:)` and a read-only `UserDefaults[key]` subscript that decodes as `Setting` does, `RawRepresentable` values included.
