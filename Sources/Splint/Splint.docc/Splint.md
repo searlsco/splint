@@ -21,6 +21,7 @@ Splint names them:
 - ``Job`` — an async operation lifecycle
 - ``Selection`` — the currently selected item identifier
 - ``Setting`` — a single typed user preference (UserDefaults-backed)
+- ``SettingKey`` — a preference's key and default, named once
 - ``DefaultsBlob`` — a small `Codable` value stored as JSON in UserDefaults
 - ``Credential`` — a keychain-backed secret
 
@@ -54,6 +55,7 @@ observation. Pass model instances directly to child views.
 
 - ``Selection``
 - ``Setting``
+- ``SettingKey``
 - ``SettingValue``
 - ``DefaultsBlob``
 - ``CloudSync``

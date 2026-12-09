@@ -68,7 +68,7 @@ public final class Setting<Value: SettingValue> {
     default defaultValue: Value,
     store: UserDefaults = .standard
   ) {
-    let read: (UserDefaults, String) -> Value? = { s, k in s.object(forKey: k) as? Value }
+    let read: (UserDefaults, String) -> Value? = { s, k in s.settingValue(forKey: k) }
     let write: (UserDefaults, String, Value) -> Void = { s, k, v in s.set(v, forKey: k) }
     self.key = key
     self.defaultValue = defaultValue
@@ -219,10 +219,7 @@ extension Setting where Value: RawRepresentable, Value.RawValue: SettingValue {
       key,
       default: defaultValue,
       store: store,
-      read: { s, k in
-        guard let raw = s.object(forKey: k) as? Value.RawValue else { return nil }
-        return Value(rawValue: raw)
-      },
+      read: { s, k in s.settingValue(forKey: k) },
       write: { s, k, v in
         s.set(v.rawValue, forKey: k)
       }
