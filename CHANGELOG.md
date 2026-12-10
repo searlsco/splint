@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-09
+
 ### Added
 
 - `SplintTesting.InMemoryCredentialBackend`: a keychain stand-in for tests that answers with the keychain's statuses (duplicate on a second add, not found on reading, updating or deleting a missing item).
