@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-09
+
 ### Added
 
 - `CloudSync.refresh()`: starts a stopped sync, and otherwise synchronizes and pulls the values iCloud has already delivered. Call it at launch and on every return to the foreground instead of `stop()` then `start()`.
