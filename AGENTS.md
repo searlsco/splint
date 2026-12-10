@@ -8,8 +8,9 @@ commitment.
 ## Commands
 
 ```bash
-script/test        # full run: lint, package tests, then the Example app
-script/test_fast   # inner-loop subset, skips real-keychain tests
+script/test_fast   # swift test without the real-keychain tests: the loop while making a change work
+script/check       # lint: once before merging
+script/test        # check + test_fast + the keychain tests + the Example app
 script/format      # swift format, mutating
 script/lint        # swift format lint --strict
 script/release <major|minor|patch>   # driven by the global `release` skill; bare semver tags

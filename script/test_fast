@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Fast tests for the inner TDD loop (package only, no real keychain).
-set -e
+# The package's unit suite with host `swift test`, and nothing else: the gate
+# a worker re-runs while making a change work. Skips CredentialTests, which
+# touch the real keychain (script/test runs them). Lint is script/check.
+# Extra arguments go to swift test.
+set -euo pipefail
 cd "$(dirname "$0")/.."
-source script/lib/swiftpm_lock_preflight
-
-# Fast subset: skip keychain-touching tests that invoke SecItem* syscalls.
-swift test --skip CredentialTests
+exec swift test --disable-xctest --skip CredentialTests "$@"

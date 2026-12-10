@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Full test suite: lint, the Splint package, then the Example app.
+# Every lane: script/check, script/test_fast, the real-keychain
+# CredentialTests, then the Example app.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-source script/lib/swiftpm_lock_preflight
 
-script/lint
-swift test
+script/check
+script/test_fast
+swift test --filter CredentialTests
 
 # Example app: compile BookshelfApp (via .executableTarget) and run its
 # swift-testing suite. The .xcodeproj is the runnable entry point for humans.

@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# The once-before-merge checks that are not unit tests: lint. No Swift build.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+script/lint
