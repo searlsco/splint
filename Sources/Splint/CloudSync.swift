@@ -17,8 +17,8 @@ extension NSUbiquitousKeyValueStore: UbiquitousKeyValueStore {}
 /// declare the same ubiquity key-value store identifier in their
 /// entitlements, across apps.
 ///
-/// Hold one instance for the app's lifetime and call ``start()`` at
-/// launch. `Setting` already observes `UserDefaults`, so pulled changes
+/// Hold one instance for the app's lifetime and call ``refresh()`` at
+/// launch and whenever the app returns to the foreground. `Setting` already observes `UserDefaults`, so pulled changes
 /// propagate to live `Setting` instances (and their views) with no
 /// further wiring.
 ///
@@ -107,6 +107,16 @@ public final class CloudSync {
         let key = note.userInfo?[SettingMutation.keyKey] as? String
         MainActor.assumeIsolated { self?.settingMutated(key) }
       })
+    store.synchronize()
+    pullPresentValues(nil)
+  }
+
+  /// Starts a stopped sync; otherwise asks iCloud for news and pulls
+  /// the values it has already delivered, as ``start()`` does. Call at
+  /// launch and on every return to the foreground: a notification
+  /// missed while suspended is not redelivered.
+  public func refresh() {
+    guard !observers.isEmpty else { return start() }
     store.synchronize()
     pullPresentValues(nil)
   }

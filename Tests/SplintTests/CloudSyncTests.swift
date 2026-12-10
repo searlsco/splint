@@ -142,6 +142,47 @@ struct CloudSyncTests {
     #expect(defaults.string(forKey: "mirrored") == "newer local")
   }
 
+  @Test func refreshStartsAStoppedSync() {
+    store.values["mirrored"] = "cloud"
+    let sync = sync()
+    sync.refresh()
+    #expect(defaults.string(forKey: "mirrored") == "cloud")
+
+    defaults.set("local", forKey: "mirrored")
+    postSettingMutation(key: "mirrored")
+    #expect(store.values["mirrored"] as? String == "local")
+  }
+
+  @Test func refreshWhileStartedSynchronizesAndPullsPresentValuesAgain() {
+    let sync = sync()
+    sync.start()
+    store.values["mirrored"] = "cloud"
+    let synchronized = store.synchronizeCount
+    sync.refresh()
+
+    #expect(store.synchronizeCount == synchronized + 1)
+    #expect(defaults.string(forKey: "mirrored") == "cloud")
+  }
+
+  @Test func refreshNeverTreatsAMissingCloudValueAsDeletion() {
+    let sync = sync()
+    sync.start()
+    defaults.set("local", forKey: "mirrored")
+    sync.refresh()
+
+    #expect(defaults.string(forKey: "mirrored") == "local")
+    #expect(store.setCount == 0)
+  }
+
+  @Test func refreshKeepsOneObserverPerDirection() {
+    let sync = sync()
+    sync.refresh()
+    sync.refresh()
+    defaults.set("local", forKey: "mirrored")
+    postSettingMutation(key: "mirrored")
+    #expect(store.setCount == 1)
+  }
+
   // MARK: - Pulling external changes
 
   @Test func aCloudValueArrivingArbitrarilyLateReplacesTheLocalValue() {
@@ -427,8 +468,6 @@ struct CloudSyncTests {
     #expect(defaults.string(forKey: "mirrored") == "local")
   }
 
-  /// The real consumer pattern: `stop()` then `start()` on every
-  /// return to foreground must re-arm both directions.
   @Test func stopThenStartReArmsBothDirections() {
     let sync = sync()
     sync.start()
