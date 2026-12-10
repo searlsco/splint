@@ -21,7 +21,7 @@ data *flow* — it's data *modeling*. Splint names the types.
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/searlsco/splint", from: "0.12.4")
+    .package(url: "https://github.com/searlsco/splint", from: "0.17.0")
 ]
 ```
 
@@ -70,7 +70,9 @@ let favorites = Lens<Book>(source: catalog, filter: { $0.isFavorite })
 In tests, pass a `Setting` an `InMemoryDefaults()` from the `SplintTesting`
 product instead of a uniquely named `UserDefaults(suiteName:)`: every real
 suite leaves a property list file in the preferences folder, and
-`removePersistentDomain(forName:)` does not delete it.
+`removePersistentDomain(forName:)` does not delete it. Likewise pass a
+`Credential` an `InMemoryCredentialBackend()`: an unsigned test runner
+cannot reach the keychain.
 
 **There is no `ViewState` type.** If a value doesn't fit one of the types
 above, it's `@State` on the view that owns it.

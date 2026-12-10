@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `SplintTesting.InMemoryCredentialBackend`: a keychain stand-in for tests that answers with the keychain's statuses (duplicate on a second add, not found on reading, updating or deleting a missing item).
+
+### Changed
+
+- `CredentialBackend`, `SystemKeychainBackend` and `Credential(service:account:synchronizable:backend:)` are plain `public` instead of `@_spi(Testing)`. Wrapping the system backend (to reach another keychain, or to move items out of an old one) is supported; drop `@_spi(Testing)` from `import Splint`.
+
 ## [0.16.0] - 2026-12-09
 
 ### Added

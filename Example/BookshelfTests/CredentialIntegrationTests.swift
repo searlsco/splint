@@ -1,6 +1,7 @@
 import Foundation
 import Security
-@_spi(Testing) import Splint
+import Splint
+import SplintTesting
 import Testing
 
 @testable import Bookshelf
@@ -11,7 +12,7 @@ import Testing
 @MainActor
 @Suite("Bookshelf credential integration")
 struct CredentialIntegrationTests {
-  private func makeStatus(backend: any CredentialBackend = InMemoryBackend())
+  private func makeStatus(backend: any CredentialBackend = InMemoryCredentialBackend())
     -> (status: CredentialStatus, backend: any CredentialBackend)
   {
     let cred = Credential(
@@ -106,40 +107,6 @@ struct CredentialIntegrationTests {
 }
 
 // MARK: - Test backends
-
-/// Thread-unsafe by design — tests are `@MainActor`-serialized and each test
-/// gets its own instance.
-private final class InMemoryBackend: CredentialBackend, @unchecked Sendable {
-  private var storage: [String: Data] = [:]
-  private func key(_ service: String, _ account: String, _ sync: Bool) -> String {
-    "\(service)|\(account)|\(sync)"
-  }
-  func read(service: String, account: String, synchronizable: Bool)
-    -> (status: OSStatus, data: Data?)
-  {
-    if let data = storage[key(service, account, synchronizable)] {
-      return (errSecSuccess, data)
-    }
-    return (errSecItemNotFound, nil)
-  }
-  func add(service: String, account: String, synchronizable: Bool, data: Data) -> OSStatus {
-    let k = key(service, account, synchronizable)
-    if storage[k] != nil { return errSecDuplicateItem }
-    storage[k] = data
-    return errSecSuccess
-  }
-  func update(service: String, account: String, synchronizable: Bool, data: Data) -> OSStatus {
-    let k = key(service, account, synchronizable)
-    guard storage[k] != nil else { return errSecItemNotFound }
-    storage[k] = data
-    return errSecSuccess
-  }
-  func delete(service: String, account: String, synchronizable: Bool) -> OSStatus {
-    let k = key(service, account, synchronizable)
-    if storage.removeValue(forKey: k) == nil { return errSecItemNotFound }
-    return errSecSuccess
-  }
-}
 
 private struct FailingBackend: CredentialBackend {
   var readStatus: OSStatus = errSecItemNotFound

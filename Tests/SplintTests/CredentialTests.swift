@@ -1,7 +1,8 @@
 import Foundation
+import SplintTesting
 import Testing
 
-@_spi(Testing) @testable import Splint
+@testable import Splint
 
 @Suite("Credential")
 struct CredentialTests {
@@ -9,7 +10,7 @@ struct CredentialTests {
   // `keychain-access-groups` entitlement and cannot reach the
   // data-protection keychain. Round trips run against an in-memory backend.
   private func makeCredential() -> Credential {
-    Credential(service: "s", account: "a", synchronizable: false, backend: InMemoryBackend())
+    Credential(service: "s", account: "a", synchronizable: false, backend: InMemoryCredentialBackend())
   }
 
   @Test func saveThenReadReturnsValue() throws {
@@ -145,47 +146,5 @@ private struct StubBackend: CredentialBackend {
 
   func delete(service: String, account: String, synchronizable: Bool) -> OSStatus {
     deleteStatus
-  }
-}
-
-// A `CredentialBackend` that behaves like the keychain for one process:
-// add fails on duplicates, update and delete fail when absent.
-private final class InMemoryBackend: CredentialBackend, @unchecked Sendable {
-  private let lock = NSLock()
-  private var items: [String: Data] = [:]
-
-  private func key(_ service: String, _ account: String, _ synchronizable: Bool) -> String {
-    "\(service)|\(account)|\(synchronizable)"
-  }
-
-  func read(service: String, account: String, synchronizable: Bool)
-    -> (status: OSStatus, data: Data?)
-  {
-    lock.withLock {
-      guard let data = items[key(service, account, synchronizable)] else { return (errSecItemNotFound, nil) }
-      return (errSecSuccess, data)
-    }
-  }
-
-  func add(service: String, account: String, synchronizable: Bool, data: Data) -> OSStatus {
-    lock.withLock {
-      let k = key(service, account, synchronizable)
-      guard items[k] == nil else { return errSecDuplicateItem }
-      items[k] = data
-      return errSecSuccess
-    }
-  }
-
-  func update(service: String, account: String, synchronizable: Bool, data: Data) -> OSStatus {
-    lock.withLock {
-      let k = key(service, account, synchronizable)
-      guard items[k] != nil else { return errSecItemNotFound }
-      items[k] = data
-      return errSecSuccess
-    }
-  }
-
-  func delete(service: String, account: String, synchronizable: Bool) -> OSStatus {
-    lock.withLock { items.removeValue(forKey: key(service, account, synchronizable)) == nil ? errSecItemNotFound : errSecSuccess }
   }
 }

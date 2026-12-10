@@ -16,8 +16,8 @@ let package = Package(
   ],
   targets: [
     .target(name: "Splint"),
-    .target(name: "SplintTesting"),
+    .target(name: "SplintTesting", dependencies: ["Splint"]),
     .testTarget(name: "SplintTests", dependencies: ["Splint", "SplintTesting"]),
-    .testTarget(name: "SplintTestingTests", dependencies: ["SplintTesting"]),
+    .testTarget(name: "SplintTestingTests", dependencies: ["Splint", "SplintTesting"]),
   ]
 )

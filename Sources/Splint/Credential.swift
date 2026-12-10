@@ -34,9 +34,10 @@ public struct Credential: Sendable {
     )
   }
 
-  /// Test-only init that accepts a backend stub. Public for cross-target
-  /// visibility under `@_spi(Testing)`; not part of the semver surface.
-  @_spi(Testing)
+  /// A credential whose keychain calls go to `backend` instead of
+  /// ``SystemKeychainBackend``: a backend that wraps the system one (to
+  /// reach a different keychain, or move items from an old one), or
+  /// `InMemoryCredentialBackend` from `SplintTesting` in tests.
   public init(
     service: String,
     account: String,
@@ -114,10 +115,11 @@ public struct Credential: Sendable {
   }
 }
 
-/// Swappable backend for keychain operations. Not part of the semver
-/// surface — tests inject stubs via `@_spi(Testing)`; production code
-/// always uses ``SystemKeychainBackend``.
-@_spi(Testing)
+/// The keychain operations a ``Credential`` performs, each returning the
+/// `SecItem*` status. ``SystemKeychainBackend`` is the real keychain and the
+/// default. Write your own to wrap it (another keychain, a migration from an
+/// old one) or to stub statuses in tests; `SplintTesting` has an in-memory
+/// one.
 public protocol CredentialBackend: Sendable {
   func read(service: String, account: String, synchronizable: Bool)
     -> (status: OSStatus, data: Data?)
@@ -129,7 +131,6 @@ public protocol CredentialBackend: Sendable {
 /// Real backend wrapping `SecItem*`. Hardcodes
 /// `kSecAttrAccessibleAfterFirstUnlock` because the OS default has
 /// changed across versions and agents tend to pick the wrong value.
-@_spi(Testing)
 public struct SystemKeychainBackend: CredentialBackend {
   public init() {}
 
