@@ -8,19 +8,18 @@ commitment.
 ## Commands
 
 ```bash
-script/test        # full run: package tests, then the Example app
+script/test        # full run: lint, package tests, then the Example app
 script/test_fast   # inner-loop subset, skips real-keychain tests
 script/format      # swift format, mutating
 script/lint        # swift format lint --strict
-script/docs        # local DocC preview
 script/release <major|minor|patch>   # driven by the global `release` skill; bare semver tags
 ```
 
 ## Toolchain
 
-Local floor is Xcode 26.4+ / Swift 6.x, with no accommodation for older ones.
-CI uses the newest Xcode on `macos-latest` (pinned in `.github/workflows/ci.yml`);
-deployment targets in `Package.swift` must stay buildable against that SDK.
+The floor is Xcode 26.4 / Swift 6.3, with no accommodation for older ones.
+This is the only place it is stated. CI pins the newest Xcode on `macos-latest`
+in `.github/workflows/ci.yml`; bump that pin when the runner image adds one.
 
 ## Testing
 
