@@ -63,24 +63,22 @@ public final class Setting<Value: SettingValue> {
   @ObservationIgnored private let read: (UserDefaults, String) -> Value?
   @ObservationIgnored private let write: (UserDefaults, String, Value) -> Void
 
-  public init(
+  public convenience init(
     _ key: String,
     default defaultValue: Value,
     store: UserDefaults = .standard
   ) {
-    let read: (UserDefaults, String) -> Value? = { s, k in s.settingValue(forKey: k) }
-    let write: (UserDefaults, String, Value) -> Void = { s, k, v in s.set(v, forKey: k) }
-    self.key = key
-    self.defaultValue = defaultValue
-    self.store = store
-    self.read = read
-    self.write = write
-    self.value = read(store, key) ?? defaultValue
-    self.observer = SettingObserver()
-    installObserver()
+    self.init(
+      key,
+      default: defaultValue,
+      store: store,
+      read: { s, k in s.settingValue(forKey: k) },
+      write: { s, k, v in s.set(v, forKey: k) }
+    )
   }
 
-  /// Internal designated init used by the `RawRepresentable` extension.
+  /// Designated init; the `RawRepresentable` extension supplies its own
+  /// `read` and `write`.
   init(
     _ key: String,
     default defaultValue: Value,
@@ -98,20 +96,20 @@ public final class Setting<Value: SettingValue> {
     installObserver()
   }
 
-  /// Wire the KVO bridge. Called from every designated init once all
+  /// Wire the KVO bridge. Called from the designated init once all
   /// stored properties are initialized, so it's safe to capture `self`
   /// and register with the store.
   private func installObserver() {
     observer.onChange = { [weak self] in
       // KVO fires on whatever thread performed the write (or a
       // background queue for cross-process `userdefaultsd`
-      // callbacks), so we always hop to the main actor.
+      // callbacks), so we always hop to the main queue before touching
+      // main-actor state.
       //
-      // `DispatchQueue.main.async` (not `Task { @MainActor in … }`) is
-      // load-bearing: the test suite drains the main queue with a
-      // FIFO sentinel, which relies on dispatch ordering that Tasks
-      // do not guarantee. Don't "modernize" this without also
-      // replacing the test drain.
+      // `DispatchQueue.main.async` rather than `Task { @MainActor in … }`
+      // also keeps delivery in FIFO order, which the test suite's
+      // main-queue drain relies on; replace that drain before changing
+      // this hop.
       DispatchQueue.main.async {
         MainActor.assumeIsolated {
           self?._applyExternalChange()
