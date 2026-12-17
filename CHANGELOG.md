@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking** — Removed `CloudSync`. Each `Setting` uses one `SettingStore`. Pass `store: .iCloud` to read, write and observe iCloud key-value storage directly. Local preferences continue to use `UserDefaults`. No existing values are copied or deleted.
+
 ## [0.17.0] - 2026-12-09
 
 ### Added

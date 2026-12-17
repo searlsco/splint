@@ -1,6 +1,6 @@
 import Foundation
 
-/// Marker protocol for values that `UserDefaults` natively supports.
+/// Marker protocol for values that preferences can store.
 ///
 /// `URL` is deliberately absent — `UserDefaults` archives URLs via
 /// `NSKeyedArchiver`, so a plain `object(forKey:) as? URL` round-trip fails
@@ -11,7 +11,7 @@ import Foundation
 /// records in SwiftData.
 ///
 /// `Equatable` is required so that ``Setting`` can suppress redundant
-/// observation cycles when an external KVO callback delivers a value
+/// observation cycles when an external change delivers a value
 /// that matches the current one.
 public protocol SettingValue: Sendable & Equatable {}
 
@@ -24,3 +24,13 @@ extension Data: SettingValue {}
 extension Date: SettingValue {}
 extension Array: SettingValue where Element: SettingValue {}
 extension Dictionary: SettingValue where Key == String, Value: SettingValue {}
+
+extension SettingValue {
+  static func decodeSetting(_ object: Any?) -> Self? { object as? Self }
+}
+
+extension SettingValue where Self: RawRepresentable, RawValue: SettingValue {
+  static func decodeSetting(_ object: Any?) -> Self? {
+    (object as? RawValue).flatMap(Self.init(rawValue:))
+  }
+}

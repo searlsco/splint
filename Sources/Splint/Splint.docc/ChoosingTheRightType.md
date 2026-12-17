@@ -20,9 +20,8 @@ into `@State`, `@Environment`, `@Query`, and `@Observable`.
 | ``GroupedLens`` | Filtered/sorted view + cached grouped sections | `@Observable` | None | Predicates mutate; data is derived |
 | ``Job`` | Async operation lifecycle | `@Observable` | None | Phase mutates as work progresses |
 | ``Selection`` | Currently selected item identifier | `@Observable` | None | Mutates on user tap |
-| ``Setting`` | Single typed user preference | `@Observable` | UserDefaults | Mutates, persists automatically |
+| ``Setting`` | Single typed user preference | `@Observable` | UserDefaults or iCloud KVS | Mutates, persists automatically |
 | ``DefaultsBlob`` | Small `Codable` value as JSON | None — read on demand | UserDefaults | Mutates via explicit save/remove |
-| ``CloudSync`` | Mirrors chosen ``Setting`` keys to iCloud key-value storage | None | iCloud KVS | Uploads on Setting mutation |
 | ``Credential`` | Keychain-backed secret | None — read on demand | Keychain | Mutates via explicit save/delete |
 
 ## Decision guide
@@ -34,7 +33,7 @@ into `@State`, `@Environment`, `@Query`, and `@Observable`.
 - Async fetch lifecycle → ``Job``
 - Selected item identifier → ``Selection``
 - User preference → ``Setting``
-- User preference synced across devices → ``Setting`` + ``CloudSync``
+- User preference synced across devices → ``Setting`` with `store: .iCloud`
 - Small `Codable` value kept on the device (recents, a resume point) → ``DefaultsBlob``
 - Secret → ``Credential``
 - SwiftData entity → `@Model` + `@Query` (*not* a Splint type)

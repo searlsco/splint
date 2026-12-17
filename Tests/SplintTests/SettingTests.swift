@@ -9,7 +9,7 @@ import Testing
 /// guaranteeing the callback has run when the continuation resumes. No
 /// hard sleep — purely event-driven.
 @MainActor
-private func drainMain() async {
+func drainMain() async {
   await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
     DispatchQueue.main.async { c.resume() }
   }
@@ -123,13 +123,8 @@ struct SettingTests {
     #expect(b.value == true, "B should observe direct store write")
   }
 
-  /// Issue footgun #2. A single self-write must produce exactly one
-  /// underlying `store.set` call. Without the `isApplyingExternalChange`
-  /// re-entry guard, the KVO callback would set `value` again, fire
-  /// `didSet`, persist again — an infinite feedback loop. Relies on
-  /// `[weak self]` self-termination (the local Setting deallocates at
-  /// end of scope, breaking any in-flight chain) rather than a
-  /// `.timeLimit` trait.
+  /// A self-write must produce exactly one underlying store write,
+  /// even when the observer sees the resulting change.
   @Test func selfWriteDoesNotLoop() async {
     let store = freshCountingStore()
     let s = Setting<Bool>("flag", default: false, store: store)

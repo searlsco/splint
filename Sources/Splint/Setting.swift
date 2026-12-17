@@ -1,243 +1,91 @@
 import Foundation
 import Observation
 
-/// Internal signal a `Setting` posts (to `NotificationCenter.default`,
-/// with its `UserDefaults` store as the object) when the app explicitly
-/// mutates it — an assignment to `value` or a `reset()`. `CloudSync`
-/// treats this, and only this, as authorization to write the key's
-/// current local state to iCloud; externally-observed changes applied
-/// via `_applyExternalChange` never emit it, so pulls cannot echo back.
-enum SettingMutation {
-  static let didMutate = Notification.Name("SplintSettingDidMutate")
-  static let keyKey = "SplintSettingMutationKey"
-}
-
-/// A single typed user preference backed by `UserDefaults`.
+/// One typed preference in a single store. Pass `store: .iCloud` for
+/// iCloud, omit the store for local defaults, or pass an App Group's
+/// `UserDefaults` suite. Each setting is its own observation point.
 ///
-/// Prefer many small `Setting` instances over a single "settings object":
-/// each `Setting` is its own observation point, so views reading one
-/// setting do not re-evaluate when an unrelated setting changes.
-///
-/// Multiple `Setting` instances bound to the same key stay in sync
-/// automatically via `UserDefaults` key-value observation. A write to
-/// one instance — or a direct `UserDefaults.set(_:forKey:)` from
-/// anywhere — propagates to every other `Setting` on that key. When the
-/// store is an App Group suite (`UserDefaults(suiteName: "group.…")`),
-/// the same mechanism keeps Settings in sync between the host app and
-/// its extensions via `userdefaultsd`.
-///
-/// Keys containing a dot (e.g. `"learner.targetLanguage"`) can't use
-/// KVO — it treats the dot as key-path traversal and never fires — so
-/// they sync via `UserDefaults.didChangeNotification` instead. That
-/// fallback is same-process only: cross-process App Group sync
-/// requires a dot-free key.
+/// Settings on the same key and store observe one another's writes and
+/// resets. For iCloud, write through a Setting because the system only
+/// announces changes arriving from elsewhere. For UserDefaults, direct
+/// writes are also observed via KVO. Dotted defaults keys use same-process
+/// notifications because KVO treats dots as key-path separators. Use a
+/// dot-free key for cross-process App Group observation.
 @Observable
 @MainActor
 public final class Setting<Value: SettingValue> {
-  /// The current value. Writes persist to the underlying store.
+  /// The current value. Only explicit assignments and resets write to storage.
   public var value: Value {
-    didSet {
-      // Skip persisting when we're applying an externally-observed
-      // change — otherwise we'd write back the same value we just
-      // observed and bounce KVO indefinitely.
-      guard !isApplyingExternalChange else { return }
-      persist()
-      postMutation()
+    get { current }
+    set {
+      current = newValue
+      store.set(encode(newValue), forKey: key)
+      observer?.announceLocalWrite()
     }
   }
 
-  @ObservationIgnored private var isApplyingExternalChange = false
-  @ObservationIgnored private let key: String
-  @ObservationIgnored private let defaultValue: Value
-  // `store` and `observer` must be reachable from `deinit`, which runs
-  // nonisolated on `@MainActor` classes in Swift 6. Both are
-  // thread-safe to touch from `deinit`: `UserDefaults.removeObserver`
-  // is documented as thread-safe, and `observer` is never mutated
-  // after `init` returns.
-  @ObservationIgnored private nonisolated(unsafe) let store: UserDefaults
-  @ObservationIgnored private let observer: SettingObserver
-  /// Non-nil only for dotted keys, which use the notification fallback
-  /// instead of KVO. `NotificationCenter.removeObserver` is
-  /// thread-safe, so `deinit` may touch this.
-  @ObservationIgnored private nonisolated(unsafe) var notificationToken: (any NSObjectProtocol)?
-  @ObservationIgnored private let read: (UserDefaults, String) -> Value?
-  @ObservationIgnored private let write: (UserDefaults, String, Value) -> Void
+  private var current: Value
+  private let key: String
+  private let defaultValue: Value
+  private let store: any SettingStore
+  private let decode: (Any?) -> Value?
+  private let encode: (Value) -> Any
+  @ObservationIgnored private var observer: SettingObserver?
 
   public convenience init(
     _ key: String,
     default defaultValue: Value,
-    store: UserDefaults = .standard
+    store: any SettingStore = .standard
   ) {
     self.init(
-      key,
-      default: defaultValue,
-      store: store,
-      read: { s, k in s.settingValue(forKey: k) },
-      write: { s, k, v in s.set(v, forKey: k) }
-    )
+      key, default: defaultValue, store: store,
+      decode: Value.decodeSetting, encode: { $0 })
   }
 
-  /// Designated init; the `RawRepresentable` extension supplies its own
-  /// `read` and `write`.
-  init(
+  private init(
     _ key: String,
     default defaultValue: Value,
-    store: UserDefaults,
-    read: @escaping (UserDefaults, String) -> Value?,
-    write: @escaping (UserDefaults, String, Value) -> Void
+    store: any SettingStore,
+    decode: @escaping (Any?) -> Value?,
+    encode: @escaping (Value) -> Any
   ) {
     self.key = key
     self.defaultValue = defaultValue
     self.store = store
-    self.read = read
-    self.write = write
-    self.value = read(store, key) ?? defaultValue
-    self.observer = SettingObserver()
-    installObserver()
-  }
-
-  /// Wire the KVO bridge. Called from the designated init once all
-  /// stored properties are initialized, so it's safe to capture `self`
-  /// and register with the store.
-  private func installObserver() {
-    observer.onChange = { [weak self] in
-      // KVO fires on whatever thread performed the write (or a
-      // background queue for cross-process `userdefaultsd`
-      // callbacks), so we always hop to the main queue before touching
-      // main-actor state.
-      //
-      // `DispatchQueue.main.async` rather than `Task { @MainActor in … }`
-      // also keeps delivery in FIFO order, which the test suite's
-      // main-queue drain relies on; replace that drain before changing
-      // this hop.
-      DispatchQueue.main.async {
-        MainActor.assumeIsolated {
-          self?._applyExternalChange()
-        }
-      }
-    }
-    if key.contains(".") {
-      // KVO interprets a dot as nested key-path traversal, so it never
-      // fires for a defaults key like "learner.targetLanguage" (the
-      // write persists; the observation is just silently dead). Fall
-      // back to `didChangeNotification`, which fires for every
-      // same-process defaults change; `_applyExternalChange()`'s
-      // re-read + equality guard make the extra callbacks no-ops.
-      // Trade-off: unlike KVO, this does NOT observe other processes,
-      // so App Group host↔extension sync requires a dot-free key.
-      // `object: nil` because distinct `UserDefaults(suiteName:)`
-      // instances of the same suite post as distinct objects.
-      let onChange = observer.onChange
-      notificationToken = NotificationCenter.default.addObserver(
-        forName: UserDefaults.didChangeNotification, object: nil, queue: nil
-      ) { _ in onChange?() }
-    } else {
-      // Do NOT pass `.initial` — each init already seeded `value` by
-      // reading the store directly.
-      store.addObserver(observer, forKeyPath: key, options: [.new], context: nil)
+    self.decode = decode
+    self.encode = encode
+    self.current = decode(store.object(forKey: key)) ?? defaultValue
+    self.observer = SettingObserver(key: key, store: store) { [weak self] in
+      // KVO and iCloud notifications may arrive on a background thread.
+      DispatchQueue.main.async { self?._applyExternalChange() }
     }
   }
 
-  nonisolated deinit {
-    if let notificationToken {
-      NotificationCenter.default.removeObserver(notificationToken)
-    } else {
-      store.removeObserver(observer, forKeyPath: key)
-    }
-  }
-
-  /// Restore the default value and remove the underlying key from the
-  /// store. Ordered remove-first with the assignment guarded against
-  /// persisting, so the default value is never transiently written to
-  /// the store (and never uploaded by `CloudSync`) on the way to removal.
+  /// Remove the stored key. Each observer falls back to its own default.
   public func reset() {
     store.removeObject(forKey: key)
-    let wasApplying = isApplyingExternalChange
-    isApplyingExternalChange = true
-    defer { isApplyingExternalChange = wasApplying }
-    value = defaultValue
-    postMutation()
+    current = defaultValue
+    observer?.announceLocalWrite()
   }
 
-  /// Apply an externally-observed change to `value`. The KVO callback
-  /// funnels through here; internal (not private) so the
-  /// equality guard can be unit-tested without depending on
-  /// `userdefaultsd` timing.
-  ///
-  /// Disambiguates two distinct nil-from-`read` cases:
-  /// - Key truly absent → reset to `defaultValue` (this is how
-  ///   ``reset()`` propagates to other Setting instances).
-  /// - Key present with an undecodable value (wrong type, or for
-  ///   `RawRepresentable`, an unknown raw case) → ignore. Refusing to
-  ///   touch `value` here is what prevents an external garbage write
-  ///   from silently clobbering a valid user preference.
   func _applyExternalChange() {
-    let new: Value
-    if store.object(forKey: key) == nil {
-      // Key removed (or never set) — fall back to the default so
-      // observers see resets propagated from other instances.
-      new = defaultValue
-    } else if let decoded = read(store, key) {
-      new = decoded
-    } else {
-      // Key has a value but it's not decodable as `Value` (wrong
-      // type, or unknown enum case). Leave `value` untouched.
-      return
-    }
-    // `Value: Equatable` via `SettingValue`. Skipping when unchanged
-    // prevents redundant assignments (and the didSet work that would
-    // follow) from double-fired KVO callbacks.
-    guard new != value else { return }
-    isApplyingExternalChange = true
-    value = new
-    isApplyingExternalChange = false
-  }
-
-  private func persist() {
-    write(store, key, value)
-  }
-
-  private func postMutation() {
-    CloudSync.announceMutation(of: key, in: store)
+    // An unknown enum case or wrong type must leave a valid value intact.
+    // Only an absent key restores the default.
+    let object = store.object(forKey: key)
+    let next = object == nil ? defaultValue : (decode(object) ?? current)
+    if next != current { current = next }
   }
 }
 
 extension Setting where Value: RawRepresentable, Value.RawValue: SettingValue {
-  /// `RawRepresentable` convenience: reads and writes via `rawValue` so that
-  /// a previously-persisted enum setting round-trips correctly. Without this,
-  /// the base `as? Value` cast fails (the store holds the raw value, not the
-  /// enum) and the setting silently falls back to its default on every
-  /// launch.
+  /// Persist a raw value so that existing enum preferences round-trip.
   public convenience init(
     _ key: String,
     default defaultValue: Value,
-    store: UserDefaults = .standard
+    store: any SettingStore = .standard
   ) {
     self.init(
-      key,
-      default: defaultValue,
-      store: store,
-      read: { s, k in s.settingValue(forKey: k) },
-      write: { s, k, v in
-        s.set(v.rawValue, forKey: k)
-      }
-    )
-  }
-}
-
-/// KVO→closure bridge. Exists only to let `Setting` observe a single
-/// UserDefaults key; the `@unchecked Sendable` is safe because
-/// `onChange` is only written during `Setting.init` (before the
-/// observer is registered) and read from the KVO callback.
-private final class SettingObserver: NSObject, @unchecked Sendable {
-  var onChange: (@Sendable () -> Void)?
-
-  override func observeValue(
-    forKeyPath keyPath: String?,
-    of object: Any?,
-    change: [NSKeyValueChangeKey: Any]?,
-    context: UnsafeMutableRawPointer?
-  ) {
-    onChange?()
+      key, default: defaultValue, store: store,
+      decode: Value.decodeSetting, encode: { $0.rawValue })
   }
 }

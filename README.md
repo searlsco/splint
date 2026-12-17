@@ -63,8 +63,7 @@ let favorites = Lens<Book>(source: catalog, filter: { $0.isFavorite })
 | `GroupedLens` | Filtered/sorted view over a Catalog plus cached grouped sections | `@Observable` | None | Criteria mutate; data is derived |
 | `Job` | Async operation lifecycle (idle → running → completed/failed) | `@Observable` | None | Phase mutates as work progresses |
 | `Selection` | Currently selected item identifier | `@Observable` | None | Mutates on user tap |
-| `Setting` | Single typed user preference | `@Observable` | UserDefaults | Mutates, persists automatically |
-| `CloudSync` | Mirrors chosen `Setting` keys to iCloud key-value storage | None | iCloud KVS | Uploads when a mirrored Setting mutates |
+| `Setting` | Single typed user preference | `@Observable` | UserDefaults or iCloud KVS | Mutates, persists automatically |
 | `Credential` | Keychain-backed secret | None — read on demand | Keychain | Mutates via explicit save/delete |
 
 In tests, pass a `Setting` an `InMemoryDefaults()` from the `SplintTesting`
@@ -76,6 +75,29 @@ cannot reach the keychain.
 
 **There is no `ViewState` type.** If a value doesn't fit one of the types
 above, it's `@State` on the view that owns it.
+
+## Preferences
+
+Choose one store for each preference. Omit `store` for standard local
+defaults, pass a `UserDefaults` suite for an App Group, or use `.iCloud`
+with the iCloud key-value storage entitlement.
+
+```swift
+let theme = SettingKey("theme", default: "light")
+let preference = Setting(theme, store: .iCloud)
+preference.value = "dark"
+let saved = NSUbiquitousKeyValueStore.default[theme]
+```
+
+Use `Setting` for writes and resets so other live settings see them.
+iCloud reports incoming changes and handles persistence and delivery.
+
+When upgrading from `CloudSync`, remove its lifecycle calls and key lists.
+Update every reader and writer of a synced key to use the same iCloud
+store, keeping its name and value type. Existing iCloud values are read
+directly. Splint leaves old defaults untouched. Review any values that
+only exist locally before switching, since an absent iCloud key reads
+as the declared default.
 
 ## Documentation
 

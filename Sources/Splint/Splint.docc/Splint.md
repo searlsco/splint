@@ -20,7 +20,7 @@ Splint names them:
 - ``GroupedLens`` — a filtered/sorted view + cached grouped sections
 - ``Job`` — an async operation lifecycle
 - ``Selection`` — the currently selected item identifier
-- ``Setting`` — a single typed user preference (UserDefaults-backed)
+- ``Setting`` — a single typed user preference in UserDefaults or iCloud
 - ``SettingKey`` — a preference's key and default, named once
 - ``DefaultsBlob`` — a small `Codable` value stored as JSON in UserDefaults
 - ``Credential`` — a keychain-backed secret
@@ -58,7 +58,7 @@ observation. Pass model instances directly to child views.
 - ``SettingKey``
 - ``SettingValue``
 - ``DefaultsBlob``
-- ``CloudSync``
+- ``SettingStore``
 
 ### Secrets
 
