@@ -93,6 +93,11 @@ Use `Setting` for writes and resets so other live settings see them.
 iCloud reports incoming changes and handles persistence and delivery.
 
 When upgrading from `CloudSync`, remove its lifecycle calls and key lists.
+For a named defaults suite, spell out
+`store: UserDefaults(suiteName: "Example")!` where you previously used
+`store: .init(suiteName: "Example")!`. The parameter now accepts any
+`SettingStore`, so Swift cannot infer the concrete type.
+
 Update every reader and writer of a synced key to use the same iCloud
 store, keeping its name and value type. Existing iCloud values are read
 directly. Splint leaves old defaults untouched. Review any values that

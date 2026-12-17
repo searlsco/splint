@@ -54,11 +54,13 @@ public final class Setting<Value: SettingValue> {
     self.store = store
     self.decode = decode
     self.encode = encode
-    self.current = decode(store.object(forKey: key)) ?? defaultValue
-    self.observer = SettingObserver(key: key, store: store) { [weak self] in
+    self.current = defaultValue
+    self.observer = SettingObserver(key: key, store: store) { [weak self] accountChanged in
       // KVO and iCloud notifications may arrive on a background thread.
-      DispatchQueue.main.async { self?._applyExternalChange() }
+      DispatchQueue.main.async { self?._applyExternalChange(accountChanged: accountChanged) }
     }
+    // Observe before reading so an update during the first read cannot be missed.
+    self.current = decode(store.object(forKey: key)) ?? defaultValue
   }
 
   /// Remove the stored key. Each observer falls back to its own default.
@@ -68,11 +70,11 @@ public final class Setting<Value: SettingValue> {
     observer?.announceLocalWrite()
   }
 
-  func _applyExternalChange() {
-    // An unknown enum case or wrong type must leave a valid value intact.
-    // Only an absent key restores the default.
+  func _applyExternalChange(accountChanged: Bool = false) {
+    // Preserve a valid value across unknown formats only within the same account.
     let object = store.object(forKey: key)
-    let next = object == nil ? defaultValue : (decode(object) ?? current)
+    let fallback = accountChanged || object == nil ? defaultValue : current
+    let next = decode(object) ?? fallback
     if next != current { current = next }
   }
 }

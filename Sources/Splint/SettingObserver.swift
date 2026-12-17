@@ -6,9 +6,9 @@ final class SettingObserver: NSObject {
   private var localWrite: Notification.Name { Notification.Name("SplintUbiquitousSetting.\(key)") }
   private let key: String
   private let store: any SettingStore
-  private let onChange: @Sendable () -> Void
+  private let onChange: @Sendable (_ accountChanged: Bool) -> Void
 
-  init(key: String, store: any SettingStore, onChange: @escaping @Sendable () -> Void) {
+  init(key: String, store: any SettingStore, onChange: @escaping @Sendable (_ accountChanged: Bool) -> Void) {
     self.key = key
     self.store = store
     self.onChange = onChange
@@ -51,15 +51,15 @@ final class SettingObserver: NSObject {
     {
       return
     }
-    onChange()
+    onChange(reason == NSUbiquitousKeyValueStoreAccountChange)
   }
 
-  @objc private func valueChanged(_ note: Notification) { onChange() }
+  @objc private func valueChanged(_ note: Notification) { onChange(false) }
 
   override func observeValue(
     forKeyPath keyPath: String?, of object: Any?,
     change: [NSKeyValueChangeKey: Any]?, context: UnsafeMutableRawPointer?
   ) {
-    onChange()
+    onChange(false)
   }
 }

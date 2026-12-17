@@ -95,3 +95,37 @@ struct UbiquitousSettingTests {
     #expect(cloud.writes == 0)
   }
 }
+
+extension UbiquitousSettingTests {
+  @Test func accountSwitchWithNewerEnumDoesNotLeakLastAccount() async {
+    cloud.values[theme.name] = "dark"
+    let setting = Setting(theme, store: cloud)
+    cloud.values[theme.name] = "unknown"
+    await cloud.receive([], reason: NSUbiquitousKeyValueStoreAccountChange)
+    #expect(setting.value == cloud[theme])
+    #expect(cloud.writes == 0)
+  }
+}
+
+private final class DuringReadCloud: NSObject, SettingStore {
+  var first = true
+  func object(forKey key: String) -> Any? {
+    guard first else { return 42 }
+    first = false
+    NotificationCenter.default.post(
+      name: NSUbiquitousKeyValueStore.didChangeExternallyNotification, object: self,
+      userInfo: [NSUbiquitousKeyValueStoreChangedKeysKey: [key]])
+    return 12
+  }
+  func set(_ value: Any?, forKey key: String) {}
+  func removeObject(forKey key: String) {}
+}
+
+extension UbiquitousSettingTests {
+  @Test func initialReadRacingIncomingData() async {
+    let store = DuringReadCloud()
+    let setting = Setting("number", default: 0, store: store)
+    await drainMain()
+    #expect(setting.value == 42)
+  }
+}
