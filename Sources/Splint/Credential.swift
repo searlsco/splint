@@ -134,6 +134,12 @@ public protocol CredentialBackend: Sendable {
 public struct SystemKeychainBackend: CredentialBackend {
   public init() {}
 
+  // Keep the Security boundary replaceable for unsigned host tests.
+  var copyMatching: @Sendable (CFDictionary, UnsafeMutablePointer<CFTypeRef?>?) -> OSStatus = SecItemCopyMatching
+  var addItem: @Sendable (CFDictionary, UnsafeMutablePointer<CFTypeRef?>?) -> OSStatus = SecItemAdd
+  var updateItem: @Sendable (CFDictionary, CFDictionary) -> OSStatus = SecItemUpdate
+  var deleteItem: @Sendable (CFDictionary) -> OSStatus = SecItemDelete
+
   public func read(service: String, account: String, synchronizable: Bool)
     -> (status: OSStatus, data: Data?)
   {
@@ -141,7 +147,7 @@ public struct SystemKeychainBackend: CredentialBackend {
     query[kSecReturnData as String] = kCFBooleanTrue
     query[kSecMatchLimit as String] = kSecMatchLimitOne
     var item: CFTypeRef?
-    let status = SecItemCopyMatching(query as CFDictionary, &item)
+    let status = copyMatching(query as CFDictionary, &item)
     return (status, item as? Data)
   }
 
@@ -149,18 +155,18 @@ public struct SystemKeychainBackend: CredentialBackend {
     var query = baseQuery(service: service, account: account, synchronizable: synchronizable)
     query[kSecValueData as String] = data
     query[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
-    return SecItemAdd(query as CFDictionary, nil)
+    return addItem(query as CFDictionary, nil)
   }
 
   public func update(service: String, account: String, synchronizable: Bool, data: Data) -> OSStatus {
     let query = baseQuery(service: service, account: account, synchronizable: synchronizable)
     let attrs: [String: Any] = [kSecValueData as String: data]
-    return SecItemUpdate(query as CFDictionary, attrs as CFDictionary)
+    return updateItem(query as CFDictionary, attrs as CFDictionary)
   }
 
   public func delete(service: String, account: String, synchronizable: Bool) -> OSStatus {
     let query = baseQuery(service: service, account: account, synchronizable: synchronizable)
-    return SecItemDelete(query as CFDictionary)
+    return deleteItem(query as CFDictionary)
   }
 
   func baseQuery(service: String, account: String, synchronizable: Bool) -> [String: Any] {

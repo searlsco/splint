@@ -1,6 +1,7 @@
 import Foundation
 import Security
 import Splint
+import Synchronization
 
 /// A ``Splint/CredentialBackend`` whose items live only in this object.
 ///
@@ -12,16 +13,25 @@ import Splint
 /// does not fails with `errSecItemNotFound`. Items are keyed by service,
 /// account and `synchronizable`, as the keychain keys them. Safe to share
 /// across threads.
-public final class InMemoryCredentialBackend: CredentialBackend, @unchecked Sendable {
-  private let lock = NSLock()
-  private var items: [String: Data] = [:]
+public final class InMemoryCredentialBackend: CredentialBackend {
+  private struct Key: Hashable {
+    let service: String
+    let account: String
+    let synchronizable: Bool
+  }
+
+  private final class Store: Sendable {
+    let items = Mutex<[Key: Data]>([:])
+  }
+
+  private let store = Store()
 
   public init() {}
 
   public func read(service: String, account: String, synchronizable: Bool)
     -> (status: OSStatus, data: Data?)
   {
-    lock.withLock {
+    store.items.withLock { items in
       guard let data = items[key(service, account, synchronizable)] else {
         return (errSecItemNotFound, nil)
       }
@@ -30,7 +40,7 @@ public final class InMemoryCredentialBackend: CredentialBackend, @unchecked Send
   }
 
   public func add(service: String, account: String, synchronizable: Bool, data: Data) -> OSStatus {
-    lock.withLock {
+    store.items.withLock { items in
       let k = key(service, account, synchronizable)
       guard items[k] == nil else { return errSecDuplicateItem }
       items[k] = data
@@ -39,7 +49,7 @@ public final class InMemoryCredentialBackend: CredentialBackend, @unchecked Send
   }
 
   public func update(service: String, account: String, synchronizable: Bool, data: Data) -> OSStatus {
-    lock.withLock {
+    store.items.withLock { items in
       let k = key(service, account, synchronizable)
       guard items[k] != nil else { return errSecItemNotFound }
       items[k] = data
@@ -48,13 +58,13 @@ public final class InMemoryCredentialBackend: CredentialBackend, @unchecked Send
   }
 
   public func delete(service: String, account: String, synchronizable: Bool) -> OSStatus {
-    lock.withLock {
+    store.items.withLock { items in
       items.removeValue(forKey: key(service, account, synchronizable)) == nil
         ? errSecItemNotFound : errSecSuccess
     }
   }
 
-  private func key(_ service: String, _ account: String, _ synchronizable: Bool) -> String {
-    "\(service)|\(account)|\(synchronizable)"
+  private func key(_ service: String, _ account: String, _ synchronizable: Bool) -> Key {
+    Key(service: service, account: account, synchronizable: synchronizable)
   }
 }
