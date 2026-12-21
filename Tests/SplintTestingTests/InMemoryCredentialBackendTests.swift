@@ -29,4 +29,27 @@ struct InMemoryCredentialBackendTests {
     #expect(try synced.read() == "roams")
     #expect(try local.read() == "stays")
   }
+
+  @Test(arguments: [false, true])
+  func sameAccountInDifferentGroups(synchronizable: Bool) throws {
+    let store = InMemoryCredentialBackend()
+    func credential(_ group: String, sync: Bool) -> Credential {
+      Credential(service: "s", account: "a", synchronizable: sync, backend: store.scoped(to: group))
+    }
+    let shared = credential("TEAM.shared", sync: synchronizable)
+    let other = credential("TEAM.private", sync: synchronizable)
+    let opposite = credential("TEAM.shared", sync: !synchronizable)
+    try other.save("private")
+    try opposite.save("opposite")
+    try shared.save("first")
+    let companion = credential("TEAM.shared", sync: synchronizable)
+    #expect(try companion.read() == "first")
+    try companion.save("replacement")
+    #expect(try shared.read() == "replacement")
+    #expect(try other.read() == "private")
+    try shared.delete()
+    #expect(try companion.read() == nil)
+    #expect(try other.read() == "private")
+    #expect(try opposite.read() == "opposite")
+  }
 }

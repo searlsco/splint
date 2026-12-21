@@ -76,6 +76,33 @@ cannot reach the keychain.
 **There is no `ViewState` type.** If a value doesn't fit one of the types
 above, it's `@State` on the view that owns it.
 
+## Keychain access groups
+
+To share an item, give both targets the same Keychain Sharing entitlement
+and pass the full group name from their signed entitlements, including the
+prefix. Use the same service, account and sync setting on both sides.
+
+```swift
+let token = Credential(service: "session", account: "alice", accessGroup: "ABCDE12345.shared")
+try token.save("example")
+```
+
+The group limits reads, adds, updates and deletes. It does not move existing
+items or change iCloud Keychain sync (on by default). Pass `synchronizable: false`
+before `accessGroup:` for device-local storage. Keychain errors such as
+`errSecMissingEntitlement` reach the caller without a retry in another group.
+
+Without a group, [Keychain Services](https://developer.apple.com/documentation/security/ksecattraccessgroup)
+adds to the first group and searches **all accessible groups** for reads,
+updates and deletes. Use an explicit group for private items too if their
+service and account can match a shared item.
+
+Custom backends own their scope. Wrap `SystemKeychainBackend(accessGroup:)`
+and forward every operation to that instance. For tests, pass
+`backend: store.scoped(to: "ABCDE12345.shared")` with a shared
+`InMemoryCredentialBackend`. The unscoped test store has a separate namespace
+and does not emulate entitlement-based searches.
+
 ## Preferences
 
 Choose one store for each preference. Omit `store` for standard local

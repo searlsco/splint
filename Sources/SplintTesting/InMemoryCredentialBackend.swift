@@ -11,10 +11,10 @@ import Synchronization
 /// with the statuses the keychain does: adding an item that exists fails
 /// with `errSecDuplicateItem`, and reading, updating or deleting one that
 /// does not fails with `errSecItemNotFound`. Items are keyed by service,
-/// account and `synchronizable`, as the keychain keys them. Safe to share
-/// across threads.
+/// account, sync setting and access group. Safe to share across threads.
 public final class InMemoryCredentialBackend: CredentialBackend {
   private struct Key: Hashable {
+    let accessGroup: String?
     let service: String
     let account: String
     let synchronizable: Bool
@@ -24,9 +24,25 @@ public final class InMemoryCredentialBackend: CredentialBackend {
     let items = Mutex<[Key: Data]>([:])
   }
 
-  private let store = Store()
+  private let store: Store
+  private let accessGroup: String?
 
-  public init() {}
+  public init() {
+    store = Store()
+    accessGroup = nil
+  }
+
+  private init(store: Store, accessGroup: String) {
+    self.store = store
+    self.accessGroup = accessGroup
+  }
+
+  /// A view of the same store restricted to one group. The original view
+  /// has its own namespace. It cannot simulate the system's search across
+  /// entitled groups because this store has no entitlements.
+  public func scoped(to accessGroup: String) -> InMemoryCredentialBackend {
+    InMemoryCredentialBackend(store: store, accessGroup: accessGroup)
+  }
 
   public func read(service: String, account: String, synchronizable: Bool)
     -> (status: OSStatus, data: Data?)
@@ -65,6 +81,6 @@ public final class InMemoryCredentialBackend: CredentialBackend {
   }
 
   private func key(_ service: String, _ account: String, _ synchronizable: Bool) -> Key {
-    Key(service: service, account: account, synchronizable: synchronizable)
+    Key(accessGroup: accessGroup, service: service, account: account, synchronizable: synchronizable)
   }
 }

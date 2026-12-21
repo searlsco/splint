@@ -23,7 +23,7 @@ public struct Credential: Sendable {
   /// secrets.
   public let synchronizable: Bool
 
-  private let backend: any CredentialBackend
+  let backend: any CredentialBackend
 
   public init(service: String, account: String, synchronizable: Bool = true) {
     self.init(
@@ -31,6 +31,19 @@ public struct Credential: Sendable {
       account: account,
       synchronizable: synchronizable,
       backend: SystemKeychainBackend()
+    )
+  }
+
+  /// Restrict every operation to the fully qualified Keychain access group.
+  /// Each participating target must be entitled to use that group. Omitting
+  /// it adds to the default group and searches all accessible groups for
+  /// reads, updates and deletes. Selecting a group does not move old items.
+  public init(service: String, account: String, synchronizable: Bool = true, accessGroup: String) {
+    self.init(
+      service: service,
+      account: account,
+      synchronizable: synchronizable,
+      backend: SystemKeychainBackend(accessGroup: accessGroup)
     )
   }
 
@@ -132,7 +145,17 @@ public protocol CredentialBackend: Sendable {
 /// `kSecAttrAccessibleAfterFirstUnlock` because the OS default has
 /// changed across versions and agents tend to pick the wrong value.
 public struct SystemKeychainBackend: CredentialBackend {
-  public init() {}
+  private let accessGroup: String?
+
+  public init() {
+    accessGroup = nil
+  }
+
+  /// Use this backend inside a custom wrapper to restrict all four
+  /// operations to the same entitled group.
+  public init(accessGroup: String) {
+    self.accessGroup = accessGroup
+  }
 
   // Keep the Security boundary replaceable for unsigned host tests.
   var copyMatching: @Sendable (CFDictionary, UnsafeMutablePointer<CFTypeRef?>?) -> OSStatus = SecItemCopyMatching
@@ -170,7 +193,7 @@ public struct SystemKeychainBackend: CredentialBackend {
   }
 
   func baseQuery(service: String, account: String, synchronizable: Bool) -> [String: Any] {
-    [
+    var query: [String: Any] = [
       kSecClass as String: kSecClassGenericPassword,
       kSecAttrService as String: service,
       kSecAttrAccount as String: account,
@@ -180,5 +203,9 @@ public struct SystemKeychainBackend: CredentialBackend {
       // whose per-app ACLs prompt for the keychain password. No-op on iOS.
       kSecUseDataProtectionKeychain as String: kCFBooleanTrue as Any,
     ]
+    if let accessGroup {
+      query[kSecAttrAccessGroup as String] = accessGroup
+    }
+    return query
   }
 }
