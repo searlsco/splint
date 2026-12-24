@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-24
+
 ### Added
 
 - Select a Keychain access group with `Credential(service:account:synchronizable:accessGroup:)` or `SystemKeychainBackend(accessGroup:)`. Test group isolation with `InMemoryCredentialBackend.scoped(to:)`.
