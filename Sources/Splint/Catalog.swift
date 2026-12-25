@@ -42,12 +42,17 @@ public final class Catalog<Item: Resource, Criteria: Equatable & Sendable> {
   /// The criteria used for the most recent (or in-flight) load.
   public private(set) var criteria: Criteria?
   /// Fetch lifecycle phase.
-  public private(set) var phase: Phase = .idle
+  public private(set) var phase: Phase = .idle {
+    didSet { resumePhaseWaiters() }
+  }
   /// Timestamp of the last successful fetch, or `nil` if none has succeeded.
   public private(set) var lastLoaded: Date?
 
   @ObservationIgnored private let fetch: @Sendable (Criteria) async throws -> [Item]
   @ObservationIgnored private var task: Task<Void, Never>?
+  /// Callers suspended in ``awaitSettled()``. They wait on ``phase``, not on
+  /// the task, which keeps running after a cancel it does not notice.
+  @ObservationIgnored private var phaseWaiters: [CheckedContinuation<Void, Never>] = []
   @ObservationIgnored private var fetchGeneration: UInt64 = 0
   @ObservationIgnored private var itemsByID: [Item.ID: Item] = [:]
 
@@ -86,7 +91,8 @@ public final class Catalog<Item: Resource, Criteria: Equatable & Sendable> {
   /// should follow with `try Task.checkCancellation()`.
   public func awaitSettled() async {
     while phase == .running {
-      await task?.value
+      task?.escalatePriority(to: Task.currentPriority)
+      await withCheckedContinuation { phaseWaiters.append($0) }
     }
   }
 
@@ -173,6 +179,12 @@ public final class Catalog<Item: Resource, Criteria: Equatable & Sendable> {
         self.phase = .failed(error.localizedDescription)
       }
     }
+  }
+
+  private func resumePhaseWaiters() {
+    let waiters = phaseWaiters
+    phaseWaiters = []
+    for waiter in waiters { waiter.resume() }
   }
 
   deinit { task?.cancel() }

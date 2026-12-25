@@ -383,6 +383,29 @@ struct CatalogTests {
     #expect(observedPhase == .completed)
     #expect(c.items.first?.name == "second")
   }
+
+  @Test func awaitSettledDoesNotWaitForASupersededFetchThatIgnoresCancellation() async {
+    let stale = AsyncGate()
+    let c = Catalog<TestItem, TestCriteria> { criteria in
+      if criteria.category == "stale" { await stale.wait() }
+      return []
+    }
+    c.load(TestCriteria(category: "stale"))
+    var settled = false
+    let waiter = Task(priority: .high) {
+      await c.awaitSettled()
+      settled = true
+    }
+    // Let the waiter suspend on the first load before replacing it.
+    await Task(priority: .low) {}.value
+    c.load(TestCriteria(category: "fresh"))
+    await waitUntil { c.phase == .completed }
+
+    await waitUntil { settled }
+
+    await stale.open()
+    await waiter.value
+  }
 }
 
 // MARK: - Test helpers

@@ -261,4 +261,40 @@ struct JobTests {
     #expect(observedPhase == .completed)
     #expect(job.value == "second")
   }
+
+  @Test func awaitSettledDoesNotWaitForCancelledWorkThatIgnoresCancellation() async {
+    let stale = AsyncGate()
+    let job = Job<Int>()
+    job.run {
+      await stale.wait()
+      return 1
+    }
+    var settled = false
+    let waiter = Task(priority: .high) {
+      await job.awaitSettled()
+      settled = true
+    }
+    // Let the waiter suspend on the run before cancelling it.
+    await Task(priority: .low) {}.value
+    job.cancel()
+
+    await waitUntil { settled }
+
+    await stale.open()
+    await waiter.value
+  }
+
+  @Test func awaitSettledRaisesThePriorityOfTheRunItWaitsFor() async {
+    let gate = AsyncGate()
+    let job = Job<TaskPriority>()
+    job.run(priority: .background) {
+      await gate.wait()
+      return Task.currentPriority
+    }
+    let waiter = Task(priority: .high) { await job.awaitSettled() }
+    await Task(priority: .low) {}.value
+    await gate.open()
+    await waiter.value
+    #expect(job.value == .high)
+  }
 }

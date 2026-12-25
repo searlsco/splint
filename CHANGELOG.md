@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `Catalog.awaitSettled()` and `Job.awaitSettled()` return when the phase settles, instead of also waiting for a superseded or cancelled operation that ignores cancellation.
+
 ## [0.18.0] - 2026-12-24
 
 ### Added

@@ -22,12 +22,17 @@ import Observation
 @MainActor
 public final class Job<Value: Sendable> {
   /// Current lifecycle phase.
-  public private(set) var phase: Phase = .idle
+  public private(set) var phase: Phase = .idle {
+    didSet { resumePhaseWaiters() }
+  }
   /// Last successful result, if any. Persists across ``cancel()`` and
   /// across subsequent failures — only ``reset()`` clears it.
   public private(set) var value: Value?
 
   @ObservationIgnored private var runningTask: Task<Void, Never>?
+  /// Callers suspended in ``awaitSettled()``. They wait on ``phase``, not on
+  /// the task, which keeps running after a cancel it does not notice.
+  @ObservationIgnored private var phaseWaiters: [CheckedContinuation<Void, Never>] = []
 
   /// Underlying task for the most recent ``run(priority:task:)``,
   /// internal so tests can synchronize on the specific task instance (e.g. await its completion deterministically
@@ -132,7 +137,14 @@ public final class Job<Value: Sendable> {
   /// with `try Task.checkCancellation()`.
   public func awaitSettled() async {
     while phase == .running {
-      await runningTask?.value
+      runningTask?.escalatePriority(to: Task.currentPriority)
+      await withCheckedContinuation { phaseWaiters.append($0) }
     }
+  }
+
+  private func resumePhaseWaiters() {
+    let waiters = phaseWaiters
+    phaseWaiters = []
+    for waiter in waiters { waiter.resume() }
   }
 }
