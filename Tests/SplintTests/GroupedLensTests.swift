@@ -372,4 +372,15 @@ struct GroupedLensTests {
     #expect(l.items.isEmpty)
     #expect(l.groups.isEmpty)
   }
+
+  @Test func nanCategoriesAreGroupedWithoutTrapping() {
+    let source = Catalog<TestItem, TestCriteria>(initialItems: [
+      TestItem(id: 1, name: "unrated", score: 0),
+      TestItem(id: 2, name: "rated", score: 1),
+    ]) { _ in [] }
+    // 0 / 0 is NaN, as for the average of no ratings.
+    let lens = GroupedLens<TestItem, Double>(
+      source: source, categorize: { Double($0.score) / Double($0.score) })
+    #expect(lens.groups.flatMap(\.items).map(\.id).sorted() == [1, 2])
+  }
 }

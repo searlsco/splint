@@ -161,9 +161,8 @@ public final class GroupedLens<
     for item in result {
       buckets[categorize(item, result), default: []].append(item)
     }
-    groups = buckets.keys.sorted().map { key in
-      (category: key, items: buckets[key]!)
-    }
+    // Not by looking each key up again: NaN never equals itself.
+    groups = buckets.sorted { $0.key < $1.key }.map { (category: $0.key, items: $0.value) }
   }
 
   /// Find an item by id within the lens's filtered projection. O(1).
