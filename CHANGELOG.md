@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - `Catalog.awaitSettled()` and `Job.awaitSettled()` return when the phase settles, instead of also waiting for a superseded or cancelled operation that ignores cancellation.
 - `GroupedLens` no longer traps when a floating-point category is NaN.
+- `InMemoryDefaults.setPersistentDomain(_:forName:)` replaces the values in memory instead of writing the named domain to disk.
 
 ## [0.18.0] - 2026-12-24
 

@@ -19,8 +19,8 @@ import Foundation
 ///
 /// The persistent domain is this object's values whatever name is asked
 /// for (nil while it is empty, as for a suite never written), so code that
-/// lists or clears its own suite works against it. Registered defaults and
-/// volatile domains are not read here: a value passed to
+/// lists, replaces or clears its own suite works against it. Registered
+/// defaults and volatile domains are not read here: a value passed to
 /// `register(defaults:)` never comes back from `object(forKey:)`.
 ///
 /// Subclass it to count or intercept reads and writes, calling `super`.
@@ -56,6 +56,15 @@ open class InMemoryDefaults: UserDefaults, @unchecked Sendable {
   open override func persistentDomain(forName domainName: String) -> [String: Any]? {
     let values = dictionaryRepresentation()
     return values.isEmpty ? nil : values
+  }
+
+  open override func setPersistentDomain(_ domain: [String: Any], forName domainName: String) {
+    for key in dictionaryRepresentation().keys where domain[key] == nil {
+      removeObject(forKey: key)
+    }
+    for (key, value) in domain {
+      set(value, forKey: key)
+    }
   }
 
   open override func removePersistentDomain(forName domainName: String) {

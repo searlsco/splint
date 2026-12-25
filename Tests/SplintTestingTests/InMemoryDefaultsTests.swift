@@ -80,6 +80,18 @@ struct InMemoryDefaultsTests {
     #expect(defaults.persistentDomain(forName: "any") == nil)
   }
 
+  @Test func settingThePersistentDomainReplacesTheStoresValues() {
+    let defaults = InMemoryDefaults()
+    defaults.set("old", forKey: "name")
+    defaults.set("gone", forKey: "stale")
+
+    defaults.setPersistentDomain(["name": "new", "count": 3], forName: "SplintTesting.InMemoryDefaults")
+
+    #expect(defaults.string(forKey: "name") == "new")
+    #expect(defaults.integer(forKey: "count") == 3)
+    #expect(defaults.object(forKey: "stale") == nil)
+  }
+
   @Test func aSubclassSeesEveryWrite() {
     let counting = CountingDefaults()
     counting.set(1, forKey: "one")
